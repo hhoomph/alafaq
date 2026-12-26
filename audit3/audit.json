@@ -1,0 +1,275 @@
+[
+  {
+    "route": "/",
+    "status": 200,
+    "final_url": "http://localhost:3000/",
+    "title": "القبس - موقع القبس الإخباري",
+    "notes": [],
+    "console_errors": [
+      {
+        "type": "warning",
+        "text": "Image with src \"https://dqnxlhsgmg1ih.cloudfront.net/storage/attachments/5967/%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA-%D8%AA%D8%AF%D9%8A%D9%86-%D8%AA%D9%83%D8%B1%D8%A7%D8%B1-%D8%A7%D9%84%D8%A7%D8%B9%D8%AA%D8%AF%D8%A7%D8%A1%D8%A7%D8%AA-%D8%A7%D9%84%D8%A5%D9%8A%D8%B1%D8%A7%D9%86%D9%8A%D8%A9-%D9%88%D8%AA%D8%A4%D9%83%D8%AF-%D8%AD%D9%82%D9%87%D8%A7-%D9%81%D9%8A-%D8%B5%D9%88%D9%86-%D8%B3%D9%8A%D8%A7%D8%AF%D8%AA%D9%87%D8%A7-1782626697544_large.jpeg\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+      },
+      {
+        "type": "warning",
+        "text": "Image with src \"https://dqnxlhsgmg1ih.cloudfront.net/section/1699095335228_UZBRS_large.jpeg\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+      }
+    ],
+    "page_errors": [],
+    "request_failed": [],
+    "bad_responses": [],
+    "body_excerpt": "الأربعاء، ٢٣ ديسمبر ٢٠٢٦\nتسجيل الدخول\nالقبس\nاقتصاد\nرياضة\nأخبار محلية\nأخبار دولية\nاقتصاد\nرياضة\nتكنولوجيا\nثقافة وفنون\nمحليات\nمحليات\nالكويت تدين تكرار الاعتداءات الإيرانية وتؤكد حقها في صون سيادتها\n٢٨ يونيو ٢٠٢٦\n15234\nمحليات\nرئاسة الأركان: الدفاعات الجوية تتصدى لهجمات صاروخية وطائرات مسيرة معادية\n٢٨ يونيو ٢٠٢٦\n12456\nمحليات\nممثلة الأمين العام للأمم المتحدة لـ القبس: توقيع إطار تعاون إستراتيجي لدعم رؤية الكويت 2035\n٢٨ يونيو ٢٠٢٦\n9834\nمحليات\nوزير الداخلية يوجه بتعزيز الإجراءات الأمنية في المنافذ الحدو"
+  },
+  {
+    "route": "/todays_issue",
+    "status": 200,
+    "final_url": "http://localhost:3000/todays_issue",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nعدد اليوم\n\nتصفح العدد الحالي من الجريدة بصيغة مجلة متحركة\n\nانتظار...\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nرياضة\nروابط سريعة\nعدد اليوم\nأرشيف القبس\nكتاب القبس\nمعرض الصور\nبودكاست\n\nجميع الحقوق محفوظة © 2026 جريدة القبس"
+  },
+  {
+    "route": "/search?q=الكويت",
+    "status": 200,
+    "final_url": "http://localhost:3000/search?q=%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [
+      {
+        "type": "warning",
+        "text": "Image with src \"https://dqnxlhsgmg1ih.cloudfront.net/storage/attachments/5967/%D9%85%D9%85%D8%AB%D9%84%D8%A9-%D8%A7%D9%84%D8%A3%D9%85%D9%8A%D9%86-%D8%A7%D9%84%D8%B9%D8%A7%D9%85-%D9%84%D9%84%D8%A3%D9%85%D9%85-%D8%A7%D9%84%D9%85%D8%AA%D8%AD%D8%AF%D8%A9-%D9%84%D9%80-%D8%A7%D9%84%D9%82%D8%A8%D8%B3-%D8%AA%D9%88%D9%82%D9%8A%D8%B9-%D8%A5%D8%B7%D8%A7%D8%B1-%D8%AA%D8%B9%D8%A7%D9%88%D9%86-%D8%A5%D8%B3%D8%AA%D8%B1%D8%A7%D8%AA%D9%8A%D8%AC%D9%8A-%D9%84%D8%AF%D8%B9%D9%85-%D8%B1%D8%A4%D9%8A%D8%A9-%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA-2035-%D9%82%D8%B1%D9%8A%D8%A8%D8%A7-1782590705028_large.jpeg\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+      }
+    ],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nالبحث\nبحث\nمحليات\nالكويت تدين تكرار الاعتداءات الإيرانية وتؤكد حقها في صون سيادتها\n\nأعلنت وزارة الخارجية الكويتية إدانتها الشديدة لتكرار الاعتداءات الإيرانية على السيادة الكويتية.\n\nمحليات\nرئاسة الأركان: الدفاعات الجوية تتصدى لهجمات صاروخية وطائرات مسيرة معادية\n\nأعلنت رئاسة الأركان الكويتية أن الدفاعات الجوية تصدت لهجمات صاروخية وطائرات مسيرة.\n\nمحليات\nممثلة الأمين العام للأمم المتحدة لـ القبس: توقيع إطار ت"
+  },
+  {
+    "route": "/allAuthors",
+    "status": 200,
+    "final_url": "http://localhost:3000/allAuthors",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nكتاب القبس\n\nتعرف على كتاب وآراء الجريدة\n\nأ\nأحمد محمد\n\nمراسل أخبار محلية\n\nصحفي متخصص في الأخبار المحلية مع أكثر من 10 سنوات من الخبرة\n\n0 مقال\n\nس\nسارة أحمد\n\nمراسلة اقتصادية\n\nخبيرة اقتصادية ومحللة مالية\n\n0 مقال\n\nم\nمحمد علي\n\nمراسل رياضي\n\nصحفي رياضي متخصص في كرة القدم\n\n0 مقال\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nري"
+  },
+  {
+    "route": "/albums",
+    "status": 200,
+    "final_url": "http://localhost:3000/albums",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nمعرض الصور\n\nأبرز الصور والأحداث المصورة\n\nمعرض الصور: الكويت في الليل\n\nصور بانورامية للمعالم الكويتية في الليل\n\n2026-06-28\n\nمعرض صور: افتتاح معرض الكتاب\n\nصور من افتتاح معرض الكويت الدولي للكتاب\n\n2026-06-27\n\nمعرض: الرياضة الكويتية\n\nأبرز اللقطات الرياضية\n\n2026-06-26\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nرياضة\nرواب"
+  },
+  {
+    "route": "/electrony",
+    "status": 200,
+    "final_url": "http://localhost:3000/electrony",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [
+      {
+        "type": "warning",
+        "text": "Image with src \"https://dqnxlhsgmg1ih.cloudfront.net/storage/attachments/5967/%D8%A7%D9%84%D8%B4%D9%82%D9%8A%D9%82%D8%A7%D8%AA222-1782565488947_thumbnail.jpeg\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+      },
+      {
+        "type": "warning",
+        "text": "Image with src \"https://dqnxlhsgmg1ih.cloudfront.net/storage/attachments/5967/%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA-%D8%AA%D8%AF%D9%8A%D9%86-%D8%AA%D9%83%D8%B1%D8%A7%D8%B1-%D8%A7%D9%84%D8%A7%D8%B9%D8%AA%D8%AF%D8%A7%D8%A1%D8%A7%D8%AA-%D8%A7%D9%84%D8%A5%D9%8A%D8%B1%D8%A7%D9%86%D9%8A%D8%A9-%D9%88%D8%AA%D8%A4%D9%83%D8%AF-%D8%AD%D9%82%D9%87%D8%A7-%D9%81%D9%8A-%D8%B5%D9%88%D9%86-%D8%B3%D9%8A%D8%A7%D8%AF%D8%AA%D9%87%D8%A7-1782626697544_large.jpeg\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+      }
+    ],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nأرشيف القبس\n\nتصفح أعداد الجريدة السابقة\n\nعدد اليوم\n\n2026-06-28\n\nPDF\nعدد أمس\n\n2026-06-27\n\nPDF\nعدد السبت\n\n2026-06-26\n\nPDF\nأحدث المقالات\nمحليات\nالكويت تدين تكرار الاعتداءات الإيرانية وتؤكد حقها في صون سيادتها\nمحليات\nرئاسة الأركان: الدفاعات الجوية تتصدى لهجمات صاروخية وطائرات مسيرة معادية\nمحليات\nممثلة الأمين العام للأمم المتحدة لـ القبس: توقيع إطار تعاون إستراتيجي لدعم رؤية الكويت 2035\nمحليات\nوزير الداخلية ي"
+  },
+  {
+    "route": "/masterclass",
+    "status": 200,
+    "final_url": "http://localhost:3000/masterclass",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nماستر كلاس\n\nالمحتوى الحصري والمقالات المميزة\n\nمحتوى مميز\nأكسيوس: الجيش الأمريكي شن ضربات على إيران رداً على استهداف ناقلة تجارية\n\nأفاد موقع أكسيوس بأن الجيش الأمريكي شن ضربات على أهداف إيرانية رداً على استهداف ناقلة تجارية في الخليج.\n\nمقالات حديثة\nمحليات\nالكويت تدين تكرار الاعتداءات الإيرانية وتؤكد حقها في صون سيادتها\n\nأعلنت وزارة الخارجية الكويتية إدانتها الشديدة لتكرار الاعتداءات الإيرانية على السيادة "
+  },
+  {
+    "route": "/obituaries/2026-12-23",
+    "status": 200,
+    "final_url": "http://localhost:3000/obituaries/2026-12-23",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nالوفيات\n\nإعلانات الوفيات - 2026-12-23\n\nلا توجد إعلانات وفيات لهذا التاريخ\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nرياضة\nروابط سريعة\nعدد اليوم\nأرشيف القبس\nكتاب القبس\nمعرض الصور\nبودكاست\n\nجميع الحقوق محفوظة © 2026 جريدة القبس"
+  },
+  {
+    "route": "/auth/login",
+    "status": 200,
+    "final_url": "http://localhost:3000/auth/login",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nتسجيل الدخول\nالبريد الإلكتروني\nكلمة المرور\nدخول\n\nليس لديك حساب؟ سجل الآن\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nرياضة\nروابط سريعة\nعدد اليوم\nأرشيف القبس\nكتاب القبس\nمعرض الصور\nبودكاست\n\nجميع الحقوق محفوظة © 2026 جريدة القبس"
+  },
+  {
+    "route": "/auth/register",
+    "status": 200,
+    "final_url": "http://localhost:3000/auth/register",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nإنشاء حساب\nالاسم الكامل\nالبريد الإلكتروني\nكلمة المرور\nتسجيل\n\nلديك حساب بالفعل؟ سجل دخول\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nرياضة\nروابط سريعة\nعدد اليوم\nأرشيف القبس\nكتاب القبس\nمعرض الصور\nبودكاست\n\nجميع الحقوق محفوظة © 2026 جريدة القبس"
+  },
+  {
+    "route": "/author/a8d372a8-f747-4335-af7f-14c559fa5c3c",
+    "status": 200,
+    "final_url": "http://localhost:3000/author/a8d372a8-f747-4335-af7f-14c559fa5c3c",
+    "title": "أحمد محمد",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nأحمد محمد\n\nمراسل أخبار محلية\n\nصحفي متخصص في الأخبار المحلية مع أكثر من 10 سنوات من الخبرة\n\nمقالات الكاتب\n\nلا توجد مقالات من هذا الكاتب\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nرياضة\nروابط سريعة\nعدد اليوم\nأرشيف القبس\nكتاب القبس\nمعرض الصور\nبودكاست\n\nجميع الحقوق محفوظة © 2026 جريدة القبس"
+  },
+  {
+    "route": "/category/5f6a7436-f60c-43de-a81e-8f8365343813",
+    "status": 200,
+    "final_url": "http://localhost:3000/category/5f6a7436-f60c-43de-a81e-8f8365343813",
+    "title": "أخبار محلية",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nأخبار محلية\n\nآخر الأخبار المحلية والعاجلة\n\nلا توجد مقالات في هذا القسم\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nرياضة\nروابط سريعة\nعدد اليوم\nأرشيف القبس\nكتاب القبس\nمعرض الصور\nبودكاست\n\nجميع الحقوق محفوظة © 2026 جريدة القبس"
+  },
+  {
+    "route": "/categories/5f6a7436-f60c-43de-a81e-8f8365343813",
+    "status": 200,
+    "final_url": "http://localhost:3000/categories/5f6a7436-f60c-43de-a81e-8f8365343813",
+    "title": "أخبار محلية",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nأخبار محلية\n\nآخر الأخبار المحلية والعاجلة\n\nعدد المقالات: 0\n\nلا توجد مقالات في هذا القسم حالياً\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nرياضة\nروابط سريعة\nعدد اليوم\nأرشيف القبس\nكتاب القبس\nمعرض الصور\nبودكاست\n\nجميع الحقوق محفوظة © 2026 جريدة القبس"
+  },
+  {
+    "route": "/categories/64746",
+    "status": 200,
+    "final_url": "http://localhost:3000/categories/64746",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nالبودكاست\n\nاستمع لأحدث الحلقات والمناقشات\n\nبودكاست القبس - الأخبار اليومية\n\nنشرة الأخبار اليومية من جريدة القبس\n\nمحمد السعيد | 2026-06-28 | 15:30\n\n/audio/podcast1.mp3\nحوار الأسبوع مع وليد النصف\n\nحوار خاص مع رئيس التحرير حول أبرز القضايا\n\nوليد عبداللطيف النصف | 2026-06-27 | 42:15\n\n/audio/podcast2.mp3\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن "
+  },
+  {
+    "route": "/admin",
+    "status": 200,
+    "final_url": "http://localhost:3000/auth/login",
+    "title": "جريدة القبس",
+    "notes": [],
+    "console_errors": [],
+    "page_errors": [],
+    "request_failed": [
+      {
+        "url": "https://qabas-staging-upload-bucket.s3-eu-west-1.amazonaws.com/logos/1610449678531_iQaFQ.svg",
+        "failure": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "bad_responses": [],
+    "body_excerpt": "عدد اليوم\nبحث\nدخول\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nلايت\nالقبس الثقافي\nرياضة\nتسجيل الدخول\nالبريد الإلكتروني\nكلمة المرور\nدخول\n\nليس لديك حساب؟ سجل الآن\n\nرئيس التحرير: وليد عبداللطيف النصف\n\nنائب رئيس التحرير: عبدالله غازي المضف\n\nالأقسام\nمحليات\nكتاب وآراء\nأمن ومحاكم\nاقتصاد\nالقبس الدولي\nرياضة\nروابط سريعة\nعدد اليوم\nأرشيف القبس\nكتاب القبس\nمعرض الصور\nبودكاست\n\nجميع الحقوق محفوظة © 2026 جريدة القبس"
+  }
+]
