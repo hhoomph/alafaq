@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
 import Header from "@/components/alafaq/Header";
 import Footer from "@/components/alafaq/Footer";
+import { prisma } from "@/lib/prisma";
 
-export const metadata: Metadata = { title: "الاشتراكات - جريدة الآفاق" };
+export const dynamic = 'force-dynamic'
 
-export default function SubscriptionPage() {
+export const metadata: Metadata = { title: "الاشتراكات" };
+
+export default async function SubscriptionPage() {
+  const plans = await prisma.subscriptionPlan.findMany({
+    where: { isActive: true },
+    orderBy: { price: "asc" },
+  });
+
   return (
-    <div dir="rtl" className="min-h-screen flex flex-col" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 py-10">
@@ -17,25 +25,27 @@ export default function SubscriptionPage() {
             </div>
           </div>
           <section className="max-w-7xl mx-auto px-4 py-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-sm border border-gray-200 p-6">
-                <h3 className="font-bold text-lg mb-2">الاشتراك الأساسي</h3>
-                <p className="text-sm text-gray-600 mb-4">محتوى إخباري يومي مجاني.</p>
-                <ul className="text-sm text-gray-600 space-y-1">
-                  <li>مقالات وتقارير يومية</li>
-                  <li>أخبار محلية وعالمية</li>
-                </ul>
+            {plans.length === 0 ? (
+              <p className="text-center text-gray-500 py-12">لا توجد خطط اشتراك متاحة حالياً</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {plans.map((plan) => (
+                  <div key={plan.id} className="bg-white rounded-sm border border-gray-200 p-6">
+                    <h3 className="font-bold text-lg mb-2">{plan.name}</h3>
+                    <p className="text-sm text-gray-600 mb-4">{plan.description}</p>
+                    <p className="text-2xl font-extrabold text-[#005C9D] mb-4" dir="ltr">
+                      {plan.price} {plan.currency}
+                      <span className="text-xs font-medium text-gray-500 mr-2">/ {plan.durationDays} يوم</span>
+                    </p>
+                    <ul className="text-sm text-gray-600 space-y-1">
+                      {plan.features.map((feature, index) => (
+                        <li key={index}>{feature}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
-              <div className="bg-white rounded-sm border border-gray-200 p-6">
-                <h3 className="font-bold text-lg mb-2">اشتراك مميز</h3>
-                <p className="text-sm text-gray-600 mb-4">محتوى حصري وبيانات متقدمة.</p>
-                <ul className="text-sm text-gray-600 space-y-1">
-                  <li>مقالات حصرية ومميزة</li>
-                  <li>تحليلات وتفاصيل إضافية</li>
-                  <li>محتوى بودكاست</li>
-                </ul>
-              </div>
-            </div>
+            )}
           </section>
         </div>
       </main>

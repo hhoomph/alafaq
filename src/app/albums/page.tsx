@@ -1,11 +1,14 @@
 import Header from "@/components/alafaq/Header";
-import Image from 'next/image'
 import Footer from "@/components/alafaq/Footer";
-import { galleries } from "@/lib/alafaq-data";
+import SafeImage from "@/components/alafaq/SafeImage";
+import { getGalleries } from "@/lib/data-adapter";
 
-export default function AlbumsPage() {
+export const dynamic = 'force-dynamic'
+
+export default async function AlbumsPage() {
+  const galleries = await getGalleries();
   return (
-    <div dir="rtl" className="min-h-screen" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen">
       <Header />
       <main>
         <div className="bg-gradient-to-l from-[#005C9D] to-[#4FCFFF] py-10 text-white">
@@ -15,26 +18,28 @@ export default function AlbumsPage() {
           </div>
         </div>
         <section className="max-w-7xl mx-auto px-4 py-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {galleries.map((item) => (
-              <div key={item.id} className="bg-white rounded-sm border border-gray-100 overflow-hidden shadow-sm group cursor-pointer">
-                <div className="relative aspect-[4/3] overflow-hidden">
-                  <Image
-                    src={item.image}
-                    alt={item.title}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
+          {galleries.length === 0 ? (
+            <p className="text-center text-gray-500 py-12">لا توجد معارض صور حالياً</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {galleries.map((item) => (
+                <div key={item.id} className="bg-white rounded-sm border border-gray-100 overflow-hidden shadow-sm group">
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <SafeImage
+                      src={item.image}
+                      alt={item.title}
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="p-3">
+                    <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2">{item.title}</h3>
+                    <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.description}</p>
+                    <p className="text-[10px] text-gray-400 mt-2">{item.date}</p>
+                  </div>
                 </div>
-                <div className="p-3">
-                  <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2">{item.title}</h3>
-                  <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.description}</p>
-                  <p className="text-[10px] text-gray-400 mt-2">{item.date}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       </main>
       <Footer />

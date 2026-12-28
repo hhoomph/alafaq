@@ -72,7 +72,7 @@ export default function FeaturedArticles() {
                 <Image
                   src={article.image}
                   alt={article.title}
-                  loading="eager"
+                 
                   fill
                   className="object-cover transition-transform duration-300 group-hover:scale-105"
                   sizes="(max-width: 1024px) 100vw, 33vw"

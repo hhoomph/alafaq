@@ -1,8 +1,41 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { z } from 'zod'
+import { prismaErrorResponse, zodErrorResponse } from '@/lib/admin-api'
+import { buildSummary, slugify } from '@/lib/slug'
 
 type Params = { params: Promise<{ id: string }> }
+
+const PLACEHOLDER_IMAGE = '/images/placeholder.jpg'
+const mediaUrl = z
+  .string()
+  .trim()
+  .refine(
+    (value) => /^(https?:\/\/|\/|data:(image|video|audio)\/)/i.test(value),
+    'Must be an http(s) URL, an absolute path, or a media data URL'
+  )
+const optionalUrl = z.union([mediaUrl, z.literal('')]).optional().nullable()
+
+const articleSchema = z.object({
+  title: z.string().trim().min(1).optional(),
+  slug: z.string().trim().optional().nullable(),
+  summary: z.string().optional().nullable(),
+  content: z.string().optional().nullable(),
+  excerpt: z.string().optional().nullable(),
+  featuredImage: optionalUrl,
+  images: z.array(mediaUrl).optional(),
+  categoryId: z.union([z.string().min(1), z.literal('')]).optional().nullable(),
+  authorId: z.union([z.string().min(1), z.literal('')]).optional().nullable(),
+  breakingNews: z.boolean().optional(),
+  isPremium: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  seoTitle: z.string().optional().nullable(),
+  seoDescription: z.string().optional().nullable(),
+  videoUrl: optionalUrl,
+  audioUrl: optionalUrl,
+  tagIds: z.array(z.string().min(1)).optional(),
+  publishedAt: z.union([z.string().datetime(), z.literal('')]).optional().nullable(),
+})
 
 // GET /api/admin/articles/[id] - Get single article
 export async function GET(_request: NextRequest, { params }: Params) {
@@ -18,13 +51,12 @@ export async function GET(_request: NextRequest, { params }: Params) {
     })
 
     if (!article) {
-      return NextResponse.json({ error: 'Article not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Article not found', code: 'NOT_FOUND' }, { status: 404 })
     }
 
     return NextResponse.json(article)
   } catch (error) {
-    console.error('Error fetching article:', error)
-    return NextResponse.json({ error: 'Failed to fetch article' }, { status: 500 })
+    return prismaErrorResponse(error, 'fetch article')
   }
 }
 
@@ -33,57 +65,81 @@ export async function PUT(request: NextRequest, { params }: Params) {
   try {
     const { id } = await params
     const body = await request.json()
-
-    const articleSchema = z.object({
-      title: z.string().min(1),
-      slug: z.string().min(1),
-      summary: z.string().min(1),
-      content: z.string().min(1),
-      excerpt: z.string().min(1),
-      featuredImage: z.string().url(),
-      images: z.array(z.string().url()).optional(),
-      categoryId: z.string().uuid(),
-      authorId: z.string().uuid(),
-      breakingNews: z.boolean().optional(),
-      isPremium: z.boolean().optional(),
-      isFeatured: z.boolean().optional(),
-      seoTitle: z.string().optional().nullable(),
-      seoDescription: z.string().optional().nullable(),
-      videoUrl: z.string().url().optional().nullable(),
-      audioUrl: z.string().url().optional().nullable(),
-      tagIds: z.array(z.string().uuid()).optional(),
-      publishedAt: z.string().datetime().optional().nullable(),
-    })
-
     const data = articleSchema.parse(body)
 
+    const existing = await prisma.article.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Article not found', code: 'NOT_FOUND' }, { status: 404 })
+    }
+
+    const title = data.title ?? existing.title
+    const content = data.content !== undefined ? (data.content ?? '') : existing.content
+    const summary =
+      data.summary !== undefined
+        ? (data.summary?.trim() || buildSummary(content, title))
+        : existing.summary
+    const excerpt =
+      data.excerpt !== undefined
+        ? (data.excerpt?.trim() || summary)
+        : existing.excerpt
+    const featuredImage =
+      data.featuredImage !== undefined
+        ? (data.featuredImage?.trim() || PLACEHOLDER_IMAGE)
+        : existing.featuredImage
+
+    let slug = existing.slug
+    const requestedSlug = data.slug?.trim()
+    if (requestedSlug !== undefined) {
+      if (requestedSlug && requestedSlug !== existing.slug) {
+        slug = requestedSlug
+      } else if (!requestedSlug) {
+        const base = title ? slugify(title, 'article') : existing.slug
+        let candidate = base
+        let counter = 2
+        while (true) {
+          const conflict = await prisma.article.findUnique({ where: { slug: candidate }, select: { id: true } })
+          if (!conflict || conflict.id === id) break
+          candidate = `${base}-${counter}`
+          counter += 1
+        }
+        slug = candidate
+      }
+    }
+
+    const categoryId = data.categoryId !== undefined ? (data.categoryId || existing.categoryId) : existing.categoryId
+    const authorId = data.authorId !== undefined ? (data.authorId || existing.authorId) : existing.authorId
+
     const article = await prisma.$transaction(async (tx) => {
-      // Delete existing tag relations
-      await tx.articleTag.deleteMany({ where: { articleId: id } })
+      if (data.tagIds !== undefined) {
+        await tx.articleTag.deleteMany({ where: { articleId: id } })
+      }
 
       return tx.article.update({
         where: { id },
         data: {
-          title: data.title,
-          slug: data.slug,
-          summary: data.summary,
-          content: data.content,
-          excerpt: data.excerpt,
-          featuredImage: data.featuredImage,
-          images: data.images || [],
-          categoryId: data.categoryId,
-          authorId: data.authorId,
-          breakingNews: data.breakingNews || false,
-          isPremium: data.isPremium || false,
-          isFeatured: data.isFeatured || false,
-          seoTitle: data.seoTitle ?? null,
-          seoDescription: data.seoDescription ?? null,
-          videoUrl: data.videoUrl ?? null,
-          audioUrl: data.audioUrl ?? null,
-          publishedAt: data.publishedAt ? new Date(data.publishedAt) : null,
-          tags: data.tagIds
-            ? { create: data.tagIds.map(tagId => ({ tag: { connect: { id: tagId } } })) }
-            : undefined,
+          title,
+          slug,
+          summary,
+          content,
+          excerpt,
+          featuredImage,
+          categoryId,
+          authorId,
+          ...(data.images !== undefined ? { images: data.images } : {}),
+          ...(data.breakingNews !== undefined ? { breakingNews: data.breakingNews } : {}),
+          ...(data.isPremium !== undefined ? { isPremium: data.isPremium } : {}),
+          ...(data.isFeatured !== undefined ? { isFeatured: data.isFeatured } : {}),
+          ...(data.seoTitle !== undefined ? { seoTitle: data.seoTitle } : {}),
+          ...(data.seoDescription !== undefined ? { seoDescription: data.seoDescription } : {}),
+          ...(data.videoUrl !== undefined ? { videoUrl: data.videoUrl?.trim() || null } : {}),
+          ...(data.audioUrl !== undefined ? { audioUrl: data.audioUrl?.trim() || null } : {}),
+          ...(data.publishedAt !== undefined
+            ? { publishedAt: data.publishedAt ? new Date(data.publishedAt) : null }
+            : {}),
+          tags:
+            data.tagIds !== undefined && data.tagIds.length > 0
+              ? { create: data.tagIds.map((tagId) => ({ tag: { connect: { id: tagId } } })) }
+              : undefined,
         },
         include: {
           category: true,
@@ -95,11 +151,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
 
     return NextResponse.json(article)
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 400 })
-    }
-    console.error('Error updating article:', error)
-    return NextResponse.json({ error: 'Failed to update article' }, { status: 500 })
+    if (error instanceof z.ZodError) return zodErrorResponse(error)
+    return prismaErrorResponse(error, 'update article')
   }
 }
 
@@ -110,7 +163,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     await prisma.article.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error deleting article:', error)
-    return NextResponse.json({ error: 'Failed to delete article' }, { status: 500 })
+    return prismaErrorResponse(error, 'delete article')
   }
 }
+

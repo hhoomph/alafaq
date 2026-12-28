@@ -12,11 +12,13 @@ export function LanguageSwitcher() {
   const { language, setLanguage } = useLanguage()
 
   return (
-    <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden">
+    <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden" role="group" aria-label="Language">
       {options.map((option) => (
         <button
           key={option.value}
+          type="button"
           onClick={() => setLanguage(option.value)}
+          aria-pressed={language === option.value}
           className={`
             px-3 py-1.5 text-sm font-medium transition-colors
             ${language === option.value

@@ -2,6 +2,40 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
+import { parsePagination, prismaErrorResponse, zodErrorResponse } from '@/lib/admin-api'
+import { buildSummary, makeUniqueSlug, slugify } from '@/lib/slug'
+
+const PLACEHOLDER_IMAGE = '/images/placeholder.jpg'
+
+const mediaUrl = z
+  .string()
+  .trim()
+  .refine(
+    (value) => /^(https?:\/\/|\/|data:(image|video|audio)\/)/i.test(value),
+    'Must be an http(s) URL, an absolute path, or a media data URL'
+  )
+const optionalUrl = z.union([mediaUrl, z.literal('')]).optional().nullable()
+
+const articleSchema = z.object({
+  title: z.string().trim().min(1),
+  slug: z.string().trim().optional().nullable(),
+  summary: z.string().optional().nullable(),
+  content: z.string().optional().nullable(),
+  excerpt: z.string().optional().nullable(),
+  featuredImage: optionalUrl,
+  images: z.array(mediaUrl).optional(),
+  categoryId: z.union([z.string().min(1), z.literal('')]).optional().nullable(),
+  authorId: z.union([z.string().min(1), z.literal('')]).optional().nullable(),
+  breakingNews: z.boolean().optional(),
+  isPremium: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  seoTitle: z.string().optional().nullable(),
+  seoDescription: z.string().optional().nullable(),
+  videoUrl: optionalUrl,
+  audioUrl: optionalUrl,
+  tagIds: z.array(z.string().min(1)).optional(),
+  publishedAt: z.union([z.string().datetime(), z.literal('')]).optional().nullable(),
+})
 
 // GET /api/admin/articles - List all articles (including unpublished)
 export async function GET(request: NextRequest) {
@@ -9,9 +43,8 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams
     const categoryId = searchParams.get('categoryId') || undefined
     const authorId = searchParams.get('authorId') || undefined
-    const status = searchParams.get('status') || 'all' // 'all', 'published', 'draft'
-    const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : 20
-    const offset = searchParams.get('offset') ? parseInt(searchParams.get('offset')!) : 0
+    const status = searchParams.get('status') || 'all'
+    const { limit, offset } = parsePagination(searchParams, 20)
 
     const where: Prisma.ArticleWhereInput = {}
     if (categoryId) where.categoryId = categoryId
@@ -36,8 +69,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ articles, total, limit, offset })
   } catch (error) {
-    console.error('Error fetching admin articles:', error)
-    return NextResponse.json({ error: 'Failed to fetch articles' }, { status: 500 })
+    return prismaErrorResponse(error, 'fetch articles')
   }
 }
 
@@ -45,36 +77,79 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    
-    const articleSchema = z.object({
-      title: z.string().min(1),
-      slug: z.string().min(1),
-      summary: z.string().min(1),
-      content: z.string().min(1),
-      excerpt: z.string().min(1),
-      featuredImage: z.string().url(),
-      images: z.array(z.string().url()).optional(),
-      categoryId: z.string().uuid(),
-      authorId: z.string().uuid(),
-      breakingNews: z.boolean().optional(),
-      isPremium: z.boolean().optional(),
-      isFeatured: z.boolean().optional(),
-      seoTitle: z.string().optional(),
-      seoDescription: z.string().optional(),
-      videoUrl: z.string().url().optional(),
-      audioUrl: z.string().url().optional(),
-      tagIds: z.array(z.string().uuid()).optional(),
-      publishedAt: z.string().datetime().optional(),
-    })
-
     const data = articleSchema.parse(body)
-    
+
+    const title = data.title
+    const content = data.content ?? ''
+    const summary = data.summary?.trim() || buildSummary(content, title)
+    const excerpt = data.excerpt?.trim() || summary
+    const featuredImage = data.featuredImage?.trim() || PLACEHOLDER_IMAGE
+
+    const requestedSlug = data.slug?.trim()
+    const baseSlug = requestedSlug || slugify(title, 'article')
+    const slug = requestedSlug
+      ? requestedSlug
+      : await makeUniqueSlug(baseSlug, async (candidate) => {
+          const existing = await prisma.article.findUnique({
+            where: { slug: candidate },
+            select: { id: true },
+          })
+          return Boolean(existing)
+        })
+
+    let categoryId = data.categoryId?.trim()
+    if (!categoryId) {
+      const fallbackCategory = await prisma.category.findFirst({
+        where: { isActive: true },
+        orderBy: { order: 'asc' },
+        select: { id: true },
+      })
+      if (!fallbackCategory) {
+        return NextResponse.json(
+          { error: 'At least one category is required', code: 'NO_CATEGORY' },
+          { status: 400 }
+        )
+      }
+      categoryId = fallbackCategory.id
+    }
+
+    let authorId = data.authorId?.trim()
+    if (!authorId) {
+      const fallbackAuthor = await prisma.author.findFirst({
+        where: { isActive: true },
+        orderBy: { name: 'asc' },
+        select: { id: true },
+      })
+      if (!fallbackAuthor) {
+        return NextResponse.json(
+          { error: 'At least one author is required', code: 'NO_AUTHOR' },
+          { status: 400 }
+        )
+      }
+      authorId = fallbackAuthor.id
+    }
+
     const article = await prisma.article.create({
       data: {
-        ...data,
+        title,
+        slug,
+        summary,
+        content,
+        excerpt,
+        featuredImage,
+        images: data.images ?? (featuredImage !== PLACEHOLDER_IMAGE ? [featuredImage] : []),
+        categoryId,
+        authorId,
+        breakingNews: data.breakingNews ?? false,
+        isPremium: data.isPremium ?? false,
+        isFeatured: data.isFeatured ?? false,
+        seoTitle: data.seoTitle ?? null,
+        seoDescription: data.seoDescription ?? null,
+        videoUrl: data.videoUrl?.trim() || null,
+        audioUrl: data.audioUrl?.trim() || null,
         publishedAt: data.publishedAt ? new Date(data.publishedAt) : null,
-        tags: data.tagIds
-          ? { create: data.tagIds.map(tagId => ({ tag: { connect: { id: tagId } } })) }
+        tags: data.tagIds?.length
+          ? { create: data.tagIds.map((tagId) => ({ tag: { connect: { id: tagId } } })) }
           : undefined,
       },
       include: {
@@ -86,10 +161,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(article, { status: 201 })
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 400 })
-    }
-    console.error('Error creating article:', error)
-    return NextResponse.json({ error: 'Failed to create article' }, { status: 500 })
+    if (error instanceof z.ZodError) return zodErrorResponse(error)
+    return prismaErrorResponse(error, 'create article')
   }
 }
+

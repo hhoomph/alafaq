@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { z } from 'zod'
 import type { SiteSettingValue } from '@/lib/db/queries'
+import { prismaErrorResponse, zodErrorResponse } from '@/lib/admin-api'
 
 type SettingsEntryMap = Record<string, { value: SiteSettingValue; type: string; description: string | null }>
+type SettingType = 'STRING' | 'NUMBER' | 'BOOLEAN' | 'JSON'
 
 // GET /api/admin/settings - Get all site settings
 export async function GET() {
@@ -33,40 +35,64 @@ export async function GET() {
 
     return NextResponse.json(settingsMap)
   } catch (error) {
-    console.error('Error fetching settings:', error)
-    return NextResponse.json({ error: 'Failed to fetch settings' }, { status: 500 })
+    return prismaErrorResponse(error, 'fetch settings')
   }
 }
+
+const settingSchema = z.object({
+  key: z.string().trim().min(1),
+  value: z.unknown(),
+  type: z.enum(['STRING', 'NUMBER', 'BOOLEAN', 'JSON']).optional(),
+  description: z.string().nullable().optional(),
+})
 
 // PUT /api/admin/settings - Update site setting
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json()
-    
-    const settingSchema = z.object({
-      key: z.string().min(1),
-      value: z.any(),
-      type: z.enum(['STRING', 'NUMBER', 'BOOLEAN', 'JSON']).optional(),
-      description: z.string().optional(),
-    })
-
     const { key, value, type, description } = settingSchema.parse(body)
 
-    // Determine type if not provided
-    let settingType = type
-    if (!settingType) {
+    let settingType: SettingType = type ?? 'STRING'
+    if (!type) {
       if (typeof value === 'number') settingType = 'NUMBER'
       else if (typeof value === 'boolean') settingType = 'BOOLEAN'
-      else if (typeof value === 'object') settingType = 'JSON'
-      else settingType = 'STRING'
+      else if (value !== null && typeof value === 'object') settingType = 'JSON'
     }
 
-    // Convert value to string for storage
     let stringValue: string
     if (settingType === 'JSON') {
-      stringValue = JSON.stringify(value)
+      let parsed: unknown = value
+      if (typeof value === 'string') {
+        try {
+          parsed = JSON.parse(value)
+        } catch {
+          return NextResponse.json(
+            { error: 'Value is not valid JSON', code: 'INVALID_JSON' },
+            { status: 400 }
+          )
+        }
+      }
+      stringValue = JSON.stringify(parsed)
+    } else if (settingType === 'BOOLEAN') {
+      if (typeof value === 'boolean') stringValue = String(value)
+      else if (value === 'true' || value === 'false') stringValue = value
+      else {
+        return NextResponse.json(
+          { error: 'Value must be true or false', code: 'INVALID_BOOLEAN' },
+          { status: 400 }
+        )
+      }
+    } else if (settingType === 'NUMBER') {
+      const numeric = typeof value === 'number' ? value : Number(String(value ?? '').trim())
+      if (String(value ?? '').trim() === '' || !Number.isFinite(numeric)) {
+        return NextResponse.json(
+          { error: 'Value must be a valid number', code: 'INVALID_NUMBER' },
+          { status: 400 }
+        )
+      }
+      stringValue = String(numeric)
     } else {
-      stringValue = String(value)
+      stringValue = value === null || value === undefined ? '' : String(value)
     }
 
     const setting = await prisma.siteSetting.upsert({
@@ -74,22 +100,43 @@ export async function PUT(request: NextRequest) {
       update: {
         value: stringValue,
         type: settingType,
-        description: description || null,
+        ...(description !== undefined ? { description: description ?? null } : {}),
       },
       create: {
         key,
         value: stringValue,
         type: settingType,
-        description: description || null,
+        description: description ?? null,
       },
     })
 
     return NextResponse.json(setting)
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 400 })
+    if (error instanceof z.ZodError) return zodErrorResponse(error)
+    return prismaErrorResponse(error, 'update setting')
+  }
+}
+
+// DELETE /api/admin/settings - Delete site setting
+export async function DELETE(request: NextRequest) {
+  try {
+    const keyFromQuery = request.nextUrl.searchParams.get('key')
+    let key = keyFromQuery?.trim() || ''
+    if (!key) {
+      try {
+        const body = await request.json()
+        if (typeof body?.key === 'string') key = body.key.trim()
+      } catch {
+        // no JSON body provided
+      }
     }
-    console.error('Error updating setting:', error)
-    return NextResponse.json({ error: 'Failed to update setting' }, { status: 500 })
+    if (!key) {
+      return NextResponse.json({ error: 'Setting key is required', code: 'VALIDATION_ERROR' }, { status: 400 })
+    }
+
+    await prisma.siteSetting.delete({ where: { key } })
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    return prismaErrorResponse(error, 'delete setting')
   }
 }

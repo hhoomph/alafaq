@@ -1,27 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { prismaErrorResponse } from '@/lib/admin-api'
 
 // GET /api/admin/analytics - Get dashboard analytics
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
-    const days = searchParams.get('days') ? parseInt(searchParams.get('days')!) : 30
+    const parsedDays = Number.parseInt(searchParams.get('days') ?? '', 10)
+    const days = Number.isFinite(parsedDays) ? Math.min(Math.max(parsedDays, 1), 365) : 30
 
     const startDate = new Date()
     startDate.setDate(startDate.getDate() - days)
+    const startOfToday = new Date()
+    startOfToday.setHours(0, 0, 0, 0)
 
     // Get article stats
-    const totalArticles = await prisma.article.count()
-    const publishedArticles = await prisma.article.count({
-      where: { publishedAt: { not: null } },
-    })
+    const [totalArticles, publishedArticles, totalUsers, activeSubscriptions, totalComments, todayViews] =
+      await Promise.all([
+        prisma.article.count(),
+        prisma.article.count({ where: { publishedAt: { not: null } } }),
+        prisma.user.count(),
+        prisma.subscription.count({ where: { status: 'ACTIVE' } }),
+        prisma.comment.count(),
+        prisma.analytics.count({ where: { createdAt: { gte: startOfToday } } }),
+      ])
     const draftArticles = totalArticles - publishedArticles
-
-    // Get user stats
-    const totalUsers = await prisma.user.count()
-    const activeSubscriptions = await prisma.subscription.count({
-      where: { status: 'ACTIVE' },
-    })
 
     // Get recent articles
     const recentArticles = await prisma.article.findMany({
@@ -92,6 +95,8 @@ export async function GET(request: NextRequest) {
         draftArticles,
         totalUsers,
         activeSubscriptions,
+        totalComments,
+        todayViews,
         totalViews,
         uniqueVisitors,
         avgDuration: Math.round(avgDuration),
@@ -104,7 +109,6 @@ export async function GET(request: NextRequest) {
       viewsByDate,
     })
   } catch (error) {
-    console.error('Error fetching analytics:', error)
-    return NextResponse.json({ error: 'Failed to fetch analytics' }, { status: 500 })
+    return prismaErrorResponse(error, 'fetch analytics')
   }
 }

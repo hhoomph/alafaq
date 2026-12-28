@@ -2,12 +2,24 @@ import type { Metadata } from "next";
 import Header from "@/components/alafaq/Header";
 import Footer from "@/components/alafaq/Footer";
 import { Mail, Phone, MapPin } from "lucide-react";
+import { getSiteSettings } from "@/lib/db/queries";
 
-export const metadata: Metadata = { title: "اتصال بنا - جريدة الآفاق" };
+export const dynamic = 'force-dynamic'
 
-export default function ContactPage() {
+export const metadata: Metadata = { title: "اتصال بنا" };
+
+function settingText(settings: Record<string, unknown>, key: string, fallback: string): string {
+  const value = settings[key];
+  return typeof value === "string" && value.trim() ? value : fallback;
+}
+
+export default async function ContactPage() {
+  const settings = await getSiteSettings();
+  const address = settingText(settings, "contact_address", "الكويت، الشرق الأوسط");
+  const phone = settingText(settings, "contact_phone", "+965 1234 5678");
+  const email = settingText(settings, "contact_email", "info@alafaq.com");
   return (
-    <div dir="rtl" className="min-h-screen flex flex-col" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 py-10">
@@ -22,17 +34,17 @@ export default function ContactPage() {
               <div className="bg-white rounded-sm border border-gray-200 p-6 text-center">
                 <MapPin size={24} className="mx-auto text-alafaq-blue" />
                 <h3 className="font-bold mt-3 mb-1">العنوان</h3>
-                <p className="text-sm text-gray-600">الكويت، الشرق الأوسط</p>
+                <p className="text-sm text-gray-600">{address}</p>
               </div>
               <div className="bg-white rounded-sm border border-gray-200 p-6 text-center">
                 <Phone size={24} className="mx-auto text-alafaq-blue" />
                 <h3 className="font-bold mt-3 mb-1">الهاتف</h3>
-                <p className="text-sm text-gray-600" dir="ltr">+965 1234 5678</p>
+                <p className="text-sm text-gray-600" dir="ltr">{phone}</p>
               </div>
               <div className="bg-white rounded-sm border border-gray-200 p-6 text-center">
                 <Mail size={24} className="mx-auto text-alafaq-blue" />
                 <h3 className="font-bold mt-3 mb-1">البريد الإلكتروني</h3>
-                <p className="text-sm text-gray-600">info@alafaq.com</p>
+                <p className="text-sm text-gray-600" dir="ltr">{email}</p>
               </div>
             </div>
           </section>

@@ -5,14 +5,19 @@
  * `pdfjs`; the browser-only global that some versions expose on `window`
  * is not guaranteed to exist, so the module export is the source of truth.
  *
- * Must be called before any <Document /> renders in the browser, otherwise
- * pdf.js falls back to a broken fake worker and throws
- * "Setting up fake worker failed" at runtime.
+ * The worker source must be set before any <Document /> mounts, because
+ * react-pdf creates the PDFWorker from within a child effect. Setting it
+ * here at module scope guarantees it is in place in time.
  */
 import { pdfjs } from 'react-pdf'
 
-export function configurePdfWorker(): void {
+function setWorkerSrc(): void {
   if (typeof window === 'undefined') return
+  pdfjs.GlobalWorkerOptions.workerSrc = '/api/pdf-worker'
+}
 
-  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf/pdf.worker.min.mjs'
+setWorkerSrc()
+
+export function configurePdfWorker(): void {
+  setWorkerSrc()
 }

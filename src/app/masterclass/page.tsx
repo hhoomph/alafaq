@@ -1,14 +1,17 @@
 import Header from "@/components/alafaq/Header";
-import Image from 'next/image'
 import Footer from "@/components/alafaq/Footer";
+import SafeImage from "@/components/alafaq/SafeImage";
 import { ArticleCard } from "@/components/alafaq/ArticleCard";
-import { getPremiumArticles, articles } from "@/lib/alafaq-data";
+import { getPremiumArticles, getRecentArticles } from "@/lib/data-adapter";
+import Link from "next/link";
 
-export default function MasterClassPage() {
-  const premium = getPremiumArticles();
-  const all = articles.filter((a) => !a.isPremium).slice(0, 6);
+export const dynamic = 'force-dynamic'
+
+export default async function MasterClassPage() {
+  const [premium, recent] = await Promise.all([getPremiumArticles(8), getRecentArticles(12)]);
+  const all = recent.filter((a) => !a.isPremium).slice(0, 6);
   return (
-    <div dir="rtl" className="min-h-screen" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen">
       <Header />
       <main>
         <div className="bg-gradient-to-l from-[#005C9D] to-[#4FCFFF] py-10 text-white">
@@ -23,13 +26,11 @@ export default function MasterClassPage() {
               <h2 className="text-xl font-bold mb-4 text-gray-900">محتوى مميز</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {premium.map((article) => (
-                  <div key={article.id} className="bg-white rounded-sm border border-gray-200 p-4 flex gap-4 shadow-sm">
+                  <Link key={article.id} href={`/article/${encodeURIComponent(article.slug)}`} className="bg-white rounded-sm border border-gray-200 p-4 flex gap-4 shadow-sm hover:shadow-md transition-shadow">
                     <div className="w-32 h-24 flex-shrink-0 overflow-hidden rounded-sm relative">
-                      <Image
+                      <SafeImage
                         src={article.featuredImage || "/images/placeholder.jpg"}
                         alt={article.title}
-                        fill
-                        sizes="128px"
                         className="object-cover"
                       />
                     </div>
@@ -37,17 +38,21 @@ export default function MasterClassPage() {
                       <h3 className="font-bold text-sm leading-snug line-clamp-2">{article.title}</h3>
                       <p className="text-xs text-gray-500 mt-1 line-clamp-2">{article.summary}</p>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </div>
           )}
           <h2 className="text-xl font-bold mb-4 text-gray-900">مقالات حديثة</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {all.map((article) => (
-              <ArticleCard key={article.id} article={article} />
-            ))}
-          </div>
+          {all.length === 0 ? (
+            <p className="text-gray-500">لا توجد مقالات منشورة بعد</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {all.map((article) => (
+                <ArticleCard key={article.id} article={article} />
+              ))}
+            </div>
+          )}
         </section>
       </main>
       <Footer />

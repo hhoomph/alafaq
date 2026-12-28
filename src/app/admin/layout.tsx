@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { authClient } from '@/lib/better-auth/auth-client'
-import type { Session } from '@/lib/better-auth'
 import AdminShell from '@/components/admin/AdminShell'
 
 interface User {
@@ -24,9 +23,14 @@ export default function AdminLayout({
   useEffect(() => {
     const fetchSession = async () => {
       try {
-        const session = (await authClient.getSession()) as unknown as Session | null
-        if (session?.user) {
-          setUser({ id: session.user.id, name: session.user.name, email: session.user.email })
+        // Use a plain fetch with credentials so the httpOnly session
+        // cookie set by better-auth is actually sent (the better-auth
+        // client did not attach cookies for same-origin requests).
+        const res = await fetch('/api/auth/get-session', { credentials: 'include' })
+        if (!res.ok) throw new Error('Session check failed')
+        const data = (await res.json()) as { user?: User & { id: string } } | null
+        if (data?.user) {
+          setUser({ id: data.user.id, name: data.user.name, email: data.user.email })
         }
       } catch (e) {
         console.error('Failed to get session:', e)
@@ -38,8 +42,13 @@ export default function AdminLayout({
   }, [])
 
   const handleLogout = async () => {
-    await authClient.signOut()
-    router.push('/auth/login')
+    try {
+      await authClient.signOut()
+    } catch (e) {
+      console.error('Failed to sign out:', e)
+    }
+    router.replace('/auth/login')
+    router.refresh()
   }
 
   return (

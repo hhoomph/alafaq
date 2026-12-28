@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useId } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n/language-context'
-import { FlipbookIssue } from '@/types/flipbook'
+import type { FlipbookIssue } from '@/types/flipbook'
 
 interface IssueSelectorProps {
   issues: FlipbookIssue[]
@@ -16,66 +17,50 @@ export default function IssueSelector({
   onSelect,
 }: IssueSelectorProps) {
   const { t, language } = useLanguage()
-  const dateLocale = language === 'fa' ? 'fa-IR' : 'ar-SA'
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const selectId = useId()
 
-  useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onDocClick)
-    return () => document.removeEventListener('mousedown', onDocClick)
-  }, [])
+  if (issues.length === 0) return null
 
-  const formatDate = (value: string) =>
-    new Date(value).toLocaleDateString(dateLocale, {
-      month: 'short',
+  const dateLocale = language === 'fa' ? 'fa-IR' : 'ar-KW'
+
+  const formatDate = (value: string) => {
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return value
+    return date.toLocaleDateString(dateLocale, {
       day: 'numeric',
+      month: 'short',
       year: 'numeric',
       timeZone: 'UTC',
     })
+  }
 
   return (
-    <div className="relative inline-block" ref={ref}>
-      <button
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+    <div className="relative w-full sm:w-auto">
+      <label htmlFor={selectId} className="sr-only">
+        {t('flipbook.selectIssue')}
+      </label>
+      <select
+        id={selectId}
+        value={selectedIssue?.id ?? issues[0]?.id ?? ''}
+        onChange={(event) => {
+          const nextIssue = issues.find((issue) => issue.id === event.target.value)
+          if (nextIssue) onSelect(nextIssue)
+        }}
+        className="h-11 w-full min-w-[11rem] cursor-pointer appearance-none rounded-xl border border-brand-border bg-white ps-3 pe-9 text-sm font-semibold text-brand-text shadow-sm transition-colors hover:border-brand-primary/40 hover:bg-brand-bg-light/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60 focus-visible:ring-offset-2 sm:w-auto"
       >
-        {selectedIssue ? (
-          <>
-            <span>#{selectedIssue.issueNumber}</span>
-            <span className="text-gray-500">{formatDate(selectedIssue.date)}</span>
-          </>
-        ) : (
-          <span>{t('flipbook.selectIssue')}</span>
-        )}
-      </button>
-      {open && (
-        <div
-          role="listbox"
-          className="absolute top-full right-0 mt-2 w-64 bg-white border border-gray-300 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto"
-        >
-          {issues.map((issue) => (
-            <button
-              key={issue.id}
-              role="option"
-              aria-selected={selectedIssue?.id === issue.id}
-              onClick={() => {
-                onSelect(issue)
-                setOpen(false)
-              }}
-              className={`w-full px-4 py-2 text-right text-sm text-gray-700 hover:bg-gray-100 border-b border-gray-100 last:border-0 ${
-                selectedIssue?.id === issue.id ? 'bg-gray-50 font-medium' : ''
-              }`}
-            >
-              #{issue.issueNumber} — {formatDate(issue.date)}
-            </button>
-          ))}
-        </div>
-      )}
+        {issues.map((issue) => (
+          <option key={issue.id} value={issue.id}>
+            {t('flipbook.issueOption', {
+              number: issue.issueNumber,
+              date: formatDate(issue.date),
+            })}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
+        aria-hidden="true"
+      />
     </div>
   )
 }

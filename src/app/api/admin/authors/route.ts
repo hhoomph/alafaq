@@ -1,13 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { z } from 'zod'
+import { parsePagination, prismaErrorResponse, zodErrorResponse } from '@/lib/admin-api'
+import { makeUniqueSlug, slugify } from '@/lib/slug'
+
+const optionalEmail = z.union([z.string().trim().email(), z.literal('')]).optional().nullable()
+
+const authorSchema = z.object({
+  name: z.string().trim().min(1),
+  slug: z.string().trim().optional().nullable(),
+  avatar: z.union([z.string().trim().refine((value) => /^(https?:\/\/|\/|data:image\/)/i.test(value), 'Must be an image URL or path'), z.literal('')]).optional().nullable(),
+  title: z.string().optional().nullable(),
+  bio: z.string().optional().nullable(),
+  email: optionalEmail,
+  isActive: z.boolean().optional(),
+})
 
 // GET /api/admin/authors - List all authors
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
-    const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : 20
-    const offset = searchParams.get('offset') ? parseInt(searchParams.get('offset')!) : 0
+    const { limit, offset } = parsePagination(searchParams, 20)
 
     const [authors, total] = await Promise.all([
       prisma.author.findMany({
@@ -21,10 +34,14 @@ export async function GET(request: NextRequest) {
       prisma.author.count(),
     ])
 
-    return NextResponse.json({ authors, total, limit, offset })
+    const mapped = authors.map(({ _count, ...author }) => ({
+      ...author,
+      articleCount: _count.articles,
+    }))
+
+    return NextResponse.json({ authors: mapped, total, limit, offset })
   } catch (error) {
-    console.error('Error fetching authors:', error)
-    return NextResponse.json({ error: 'Failed to fetch authors' }, { status: 500 })
+    return prismaErrorResponse(error, 'fetch authors')
   }
 }
 
@@ -32,29 +49,34 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    
-    const authorSchema = z.object({
-      name: z.string().min(1),
-      slug: z.string().min(1),
-      avatar: z.string().url().optional(),
-      title: z.string().min(1),
-      bio: z.string().min(1),
-      email: z.string().email(),
-      isActive: z.boolean().optional(),
+    const data = authorSchema.parse(body)
+
+    const requestedSlug = data.slug?.trim()
+    const baseSlug = requestedSlug ? requestedSlug : slugify(data.name, 'author')
+    const slug = await makeUniqueSlug(baseSlug, async (candidate) => {
+      const existing = await prisma.author.findUnique({
+        where: { slug: candidate },
+        select: { id: true },
+      })
+      return Boolean(existing)
     })
 
-    const data = authorSchema.parse(body)
     const author = await prisma.author.create({
-      data,
+      data: {
+        name: data.name,
+        slug,
+        avatar: data.avatar || null,
+        title: data.title?.trim() ?? '',
+        bio: data.bio?.trim() ?? '',
+        email: data.email?.trim() ?? '',
+        isActive: data.isActive ?? true,
+      },
     })
 
     return NextResponse.json(author, { status: 201 })
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 400 })
-    }
-    console.error('Error creating author:', error)
-    return NextResponse.json({ error: 'Failed to create author' }, { status: 500 })
+    if (error instanceof z.ZodError) return zodErrorResponse(error)
+    return prismaErrorResponse(error, 'create author')
   }
 }
 
@@ -65,33 +87,62 @@ export async function PUT(request: NextRequest) {
     const { id, ...updateData } = body
 
     if (!id) {
-      return NextResponse.json({ error: 'Author ID is required' }, { status: 400 })
+      return NextResponse.json({ error: 'Author ID is required', code: 'VALIDATION_ERROR' }, { status: 400 })
     }
 
     const authorUpdateSchema = z.object({
-      name: z.string().min(1).optional(),
-      slug: z.string().min(1).optional(),
-      avatar: z.string().url().optional(),
-      title: z.string().min(1).optional(),
-      bio: z.string().min(1).optional(),
-      email: z.string().email().optional(),
+      name: z.string().trim().min(1).optional(),
+      slug: z.string().trim().optional().nullable(),
+      avatar: z.union([z.string().trim().refine((value) => /^(https?:\/\/|\/|data:image\/)/i.test(value), 'Must be an image URL or path'), z.literal('')]).optional().nullable(),
+      title: z.string().optional().nullable(),
+      bio: z.string().optional().nullable(),
+      email: optionalEmail,
       isActive: z.boolean().optional(),
     })
 
     const data = authorUpdateSchema.parse(updateData)
+    const existing = await prisma.author.findUnique({ where: { id } })
+    if (!existing) {
+      return NextResponse.json({ error: 'Author not found', code: 'NOT_FOUND' }, { status: 404 })
+    }
+
+    const name = data.name ?? existing.name
+    let slug = existing.slug
+    const requestedSlug = data.slug?.trim()
+    if (requestedSlug !== undefined) {
+      if (requestedSlug && requestedSlug !== existing.slug) {
+        slug = requestedSlug
+      } else if (!requestedSlug) {
+        const base = name ? slugify(name, 'author') : existing.slug
+        let candidate = base
+        let counter = 2
+        while (true) {
+          const conflict = await prisma.author.findUnique({ where: { slug: candidate }, select: { id: true } })
+          if (!conflict || conflict.id === id) break
+          candidate = `${base}-${counter}`
+          counter += 1
+        }
+        slug = candidate
+      }
+    }
 
     const author = await prisma.author.update({
       where: { id },
-      data,
+      data: {
+        ...(data.name !== undefined ? { name } : {}),
+        slug,
+        ...(data.avatar !== undefined ? { avatar: data.avatar || null } : {}),
+        ...(data.title !== undefined ? { title: data.title?.trim() ?? '' } : {}),
+        ...(data.bio !== undefined ? { bio: data.bio?.trim() ?? '' } : {}),
+        ...(data.email !== undefined ? { email: data.email?.trim() ?? '' } : {}),
+        ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+      },
     })
 
     return NextResponse.json(author)
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 400 })
-    }
-    console.error('Error updating author:', error)
-    return NextResponse.json({ error: 'Failed to update author' }, { status: 500 })
+    if (error instanceof z.ZodError) return zodErrorResponse(error)
+    return prismaErrorResponse(error, 'update author')
   }
 }
 
@@ -102,16 +153,13 @@ export async function DELETE(request: NextRequest) {
     const { id } = body
 
     if (!id) {
-      return NextResponse.json({ error: 'Author ID is required' }, { status: 400 })
+      return NextResponse.json({ error: 'Author ID is required', code: 'VALIDATION_ERROR' }, { status: 400 })
     }
 
-    await prisma.author.delete({
-      where: { id },
-    })
-
+    await prisma.author.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error deleting author:', error)
-    return NextResponse.json({ error: 'Failed to delete author' }, { status: 500 })
+    return prismaErrorResponse(error, 'delete author')
   }
 }
+

@@ -3,8 +3,8 @@ import Footer from "@/components/alafaq/Footer";
 import { getAuthors, getArticlesByAuthor } from "@/lib/data-adapter";
 import type { Article } from "@/types/alafaq";
 import Link from "next/link";
-
 export const dynamic = 'force-dynamic'
+
 
 export default async function AuthorsPage() {
   const authors = await getAuthors();
@@ -15,7 +15,7 @@ export default async function AuthorsPage() {
   );
 
   return (
-    <div dir="rtl" className="min-h-screen" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen">
       <Header />
       <main>
         <div className="bg-gradient-to-l from-[#005C9D] to-[#4FCFFF] py-10 text-white">
@@ -29,13 +29,15 @@ export default async function AuthorsPage() {
             {authors.map((author, index) => {
               const authorArticles = authorArticleLists[index] || [];
               return (
-                <div key={author.id} className="bg-white rounded-sm border border-gray-100 p-6 shadow-sm">
+                <div key={author.slug || author.id} className="bg-white rounded-sm border border-gray-100 p-6 shadow-sm">
                   <div className="flex items-start gap-4">
                     <div className="w-16 h-16 rounded-full bg-gradient-to-l from-[#005C9D] to-[#4FCFFF] flex items-center justify-center text-white text-xl font-bold flex-shrink-0">
                       {author.name.charAt(0)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-gray-900 leading-tight">{author.name}</h3>
+                      <Link href={`/author/${encodeURIComponent(author.slug || author.id)}`} className="hover:underline">
+                        <h3 className="font-bold text-gray-900 leading-tight">{author.name}</h3>
+                      </Link>
                       <p className="text-xs text-gray-600 mt-1">{author.title}</p>
                       <p className="text-xs text-gray-500 mt-2 line-clamp-2">{author.bio}</p>
                       <p className="text-xs text-[#005C9D] mt-2">{author.articleCount} مقال</p>

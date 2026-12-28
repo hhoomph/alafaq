@@ -1,18 +1,6 @@
-import { Article, Category, Author, BreakingNewsItem } from '@/types/alafaq'
-import {
-  getFeaturedArticles as getMockFeatured,
-  getRecentArticles as getMockRecent,
-  getBreakingNews as getMockBreaking,
-  getMostReadArticles as getMockMostRead,
-  getArticlesByCategory as getMockByCategory,
-  getArticlesByAuthor as getMockByAuthor,
-  getArticle as getMockArticle,
-  getCategory as getMockCategory,
-  getAuthor as getMockAuthor,
-  searchArticles as getMockSearch,
-  categories as mockCategories,
-  authors as mockAuthors,
-} from '@/lib/alafaq-data'
+import { prisma } from '@/lib/prisma'
+import type { Article, Category, Author, BreakingNewsItem, GalleryItem } from '@/types/alafaq'
+import type { FlipbookIssue } from '@/types/flipbook'
 
 // ===================== TYPE MAPPERS =====================
 
@@ -29,8 +17,8 @@ interface PrismaCategory {
   isActive?: boolean
   articleCount?: number
   _count?: { articles: number }
-  createdAt?: string
-  updatedAt?: string
+  createdAt?: string | Date
+  updatedAt?: string | Date
 }
 
 interface PrismaAuthor {
@@ -44,8 +32,8 @@ interface PrismaAuthor {
   articleCount?: number
   isActive?: boolean
   _count?: { articles: number }
-  createdAt?: string
-  updatedAt?: string
+  createdAt?: string | Date
+  updatedAt?: string | Date
 }
 
 interface PrismaArticle {
@@ -61,8 +49,8 @@ interface PrismaArticle {
   category: PrismaCategory
   authorId: string
   author: PrismaAuthor
-  publishedAt?: string | null
-  updatedAt: string
+  publishedAt?: string | Date | null
+  updatedAt: string | Date
   breakingNews: boolean
   isPremium: boolean
   isFeatured: boolean
@@ -74,7 +62,7 @@ interface PrismaArticle {
   videoUrl?: string | null
   audioUrl?: string | null
   tags?: { tag: { id: string; name: string; slug: string } }[]
-  createdAt: string
+  createdAt: string | Date
 }
 
 interface PrismaBreakingNews {
@@ -83,7 +71,26 @@ interface PrismaBreakingNews {
   articleId?: string | null
   link?: string | null
   isActive: boolean
-  createdAt: string
+  createdAt: string | Date
+}
+
+interface PrismaIssue {
+  id: string
+  date: string
+  issueNumber: number
+  title?: string
+  pdfUrl: string
+  coverImage: string | null
+  isPremium: boolean
+  createdAt: string | Date
+}
+
+interface PrismaGallery {
+  id: string
+  title: string
+  description: string
+  coverImage: string
+  publishedAt: string | Date
 }
 
 // ===================== MAPPING FUNCTIONS =====================
@@ -150,7 +157,7 @@ export function mapArticle(art: PrismaArticle): Article {
     redirectUri: art.redirectUri || null,
     videoUrl: art.videoUrl || null,
     audioUrl: art.audioUrl || null,
-    tags: (art.tags || []).map(t => t.tag.name),
+    tags: (art.tags || []).map((t) => t.tag.name),
     createdAt: new Date(art.createdAt),
   }
 }
@@ -166,161 +173,251 @@ export function mapBreakingNews(item: PrismaBreakingNews): BreakingNewsItem {
   }
 }
 
-// ===================== API FETCH HELPERS =====================
+const articleInclude = {
+  category: true,
+  author: true,
+  tags: { include: { tag: true } },
+} as const
 
-function getBaseUrl(): string {
-  if (typeof window !== 'undefined') return ''
-  return process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || 'http://localhost:3000'
-}
+const categoryInclude = {
+  _count: { select: { articles: { where: { publishedAt: { not: null } } } } },
+} as const
 
-async function fetchJson<T>(url: string): Promise<T | null> {
-  const resolvedUrl = url.startsWith('http') ? url : `${getBaseUrl()}${url}`
-  try {
-    const res = await fetch(resolvedUrl, {
-      cache: 'no-store',
-    })
-    if (!res.ok) {
-      if (process.env.NODE_ENV === 'development') {
-        console.warn(`[DataAdapter] Failed to fetch ${resolvedUrl}: ${res.status} ${res.statusText}`)
-      }
-      return null
-    }
-    return (await res.json()) as T
-  } catch (error) {
-    if (process.env.NODE_ENV === 'development') {
-      console.error(`[DataAdapter] Error fetching ${resolvedUrl}:`, error)
-    }
-    return null
-  }
-}
+const authorInclude = {
+  _count: { select: { articles: { where: { publishedAt: { not: null } } } } },
+} as const
 
-// ===================== PUBLIC DATA FUNCTIONS =====================
+// ===================== PUBLIC DATA FUNCTIONS (DATABASE) =====================
 
 export async function getFeaturedArticles(limit = 6): Promise<Article[]> {
-  const data = await fetchJson<{ articles: PrismaArticle[] }>(
-    `/api/articles?featured=true&limit=${limit}`
-  )
-  if (data?.articles?.length) {
-    return data.articles.map(mapArticle)
-  }
-  return getMockFeatured().slice(0, limit)
+  const articles = await prisma.article.findMany({
+    where: { isFeatured: true, publishedAt: { not: null } },
+    include: articleInclude,
+    orderBy: { publishedAt: 'desc' },
+    take: limit,
+  })
+  return articles.map(mapArticle)
 }
 
 export async function getRecentArticles(limit = 12): Promise<Article[]> {
-  const data = await fetchJson<{ articles: PrismaArticle[] }>(
-    `/api/articles?limit=${limit}`
-  )
-  if (data?.articles?.length) {
-    return data.articles.map(mapArticle)
-  }
-  return getMockRecent(limit)
+  const articles = await prisma.article.findMany({
+    where: { publishedAt: { not: null } },
+    include: articleInclude,
+    orderBy: { publishedAt: 'desc' },
+    take: limit,
+  })
+  return articles.map(mapArticle)
+}
+
+export async function getPremiumArticles(limit = 12): Promise<Article[]> {
+  const articles = await prisma.article.findMany({
+    where: { isPremium: true, publishedAt: { not: null } },
+    include: articleInclude,
+    orderBy: { publishedAt: 'desc' },
+    take: limit,
+  })
+  return articles.map(mapArticle)
 }
 
 export async function getBreakingNews(): Promise<BreakingNewsItem[]> {
-  const data = await fetchJson<PrismaBreakingNews[]>(`/api/breaking-news`)
-  if (data?.length) {
-    return data.map(mapBreakingNews)
+  const items = await prisma.breakingNews.findMany({
+    where: { isActive: true },
+    orderBy: { createdAt: 'desc' },
+    take: 8,
+  })
+  if (items.length > 0) {
+    return items.map(mapBreakingNews)
   }
-  return getMockBreaking()
+
+  // Fall back to articles flagged as breaking news from the admin panel.
+  const flagged = await prisma.article.findMany({
+    where: { breakingNews: true, publishedAt: { not: null } },
+    orderBy: { publishedAt: 'desc' },
+    take: 8,
+    select: { id: true, title: true, slug: true, createdAt: true },
+  })
+  return flagged.map((article) => ({
+    id: article.id,
+    title: article.title,
+    articleId: article.id,
+    link: `/article/${encodeURIComponent(article.slug)}`,
+    isActive: true,
+    createdAt: new Date(article.createdAt),
+  }))
 }
 
 export async function getMostReadArticles(limit = 5): Promise<Article[]> {
-  const data = await fetchJson<{ articles: PrismaArticle[] }>(
-    `/api/articles?orderBy=views&limit=${limit}`
-  )
-  if (data?.articles?.length) {
-    return data.articles.map(mapArticle)
-  }
-  return getMockMostRead(limit)
+  const articles = await prisma.article.findMany({
+    where: { publishedAt: { not: null } },
+    include: articleInclude,
+    orderBy: { views: 'desc' },
+    take: limit,
+  })
+  return articles.map(mapArticle)
 }
 
 export async function getCategories(): Promise<Category[]> {
-  const data = await fetchJson<PrismaCategory[]>(`/api/categories`)
-  if (data?.length) {
-    return data.map(mapCategory)
-  }
-  return mockCategories
+  const categories = await prisma.category.findMany({
+    where: { isActive: true },
+    include: categoryInclude,
+    orderBy: [{ order: 'asc' }, { name: 'asc' }],
+  })
+  return categories.map(mapCategory)
 }
 
 export async function getAuthors(): Promise<Author[]> {
-  const data = await fetchJson<{ authors: PrismaAuthor[] }>(`/api/authors`)
-  if (data?.authors?.length) {
-    return data.authors.map(mapAuthor)
-  }
-  return mockAuthors
+  const authors = await prisma.author.findMany({
+    where: { isActive: true },
+    include: authorInclude,
+    orderBy: { name: 'asc' },
+  })
+  return authors.map(mapAuthor)
 }
 
-export async function getArticlesByCategory(categoryId: string): Promise<Article[]> {
-  const data = await fetchJson<{ articles: PrismaArticle[] }>(
-    `/api/articles?categoryId=${encodeURIComponent(categoryId)}`
-  )
-  if (data?.articles?.length) {
-    return data.articles.map(mapArticle)
-  }
-  return getMockByCategory(Number(categoryId))
+export async function getArticlesByCategory(categoryId: string, limit = 50): Promise<Article[]> {
+  const articles = await prisma.article.findMany({
+    where: { categoryId, publishedAt: { not: null } },
+    include: articleInclude,
+    orderBy: { publishedAt: 'desc' },
+    take: limit,
+  })
+  return articles.map(mapArticle)
 }
 
-export async function getArticlesByAuthor(authorId: string): Promise<Article[]> {
-  const data = await fetchJson<{ articles: PrismaArticle[] }>(
-    `/api/articles?authorId=${encodeURIComponent(authorId)}`
-  )
-  if (data?.articles?.length) {
-    return data.articles.map(mapArticle)
+export async function getArticlesByAuthor(authorId: string, limit = 50): Promise<Article[]> {
+  const articles = await prisma.article.findMany({
+    where: { authorId, publishedAt: { not: null } },
+    include: articleInclude,
+    orderBy: { publishedAt: 'desc' },
+    take: limit,
+  })
+  return articles.map(mapArticle)
+}
+
+function decodeRouteParam(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
   }
-  return getMockByAuthor(Number(authorId))
 }
 
 export async function getArticle(idOrSlug: string): Promise<Article | undefined> {
-  // Numeric ids resolve from mock data without a doomed API lookup
-  const asNumber = Number(idOrSlug)
-  if (!isNaN(asNumber)) {
-    return getMockArticle(asNumber)
-  }
-  // Try by slug first (API uses slug)
-  const slugData = await fetchJson<PrismaArticle>(`/api/articles/${encodeURIComponent(idOrSlug)}`)
-  if (slugData) {
-    return mapArticle(slugData)
-  }
-  return getMockArticle(idOrSlug)
+  const decoded = decodeRouteParam(idOrSlug)
+  const article = await prisma.article.findFirst({
+    where: {
+      OR: [
+        { slug: idOrSlug },
+        { slug: decoded },
+        { id: idOrSlug },
+        { id: decoded },
+      ],
+      publishedAt: { not: null },
+    },
+    include: articleInclude,
+  })
+  return article ? mapArticle(article) : undefined
 }
 
-export async function getCategory(id: string): Promise<Category | undefined> {
-  // Numeric ids resolve from mock data without a doomed API lookup
-  const numericId = Number(id)
-  if (!isNaN(numericId)) {
-    const mock = getMockCategory(numericId)
-    if (mock) return mock
-  }
-  // Mock data also exposes categories by slug
-  const mockBySlug = mockCategories.find((c) => c.slug === id)
-  if (mockBySlug) return mockBySlug
-  const data = await fetchJson<PrismaCategory>(`/api/categories/${encodeURIComponent(id)}`)
-  if (data) {
-    return mapCategory(data)
-  }
-  return getMockCategory(Number(id))
+export async function getCategory(idOrSlug: string): Promise<Category | undefined> {
+  const decoded = decodeRouteParam(idOrSlug)
+  const category = await prisma.category.findFirst({
+    where: {
+      OR: [
+        { slug: idOrSlug },
+        { slug: decoded },
+        { id: idOrSlug },
+        { id: decoded },
+      ],
+      isActive: true,
+    },
+    include: categoryInclude,
+  })
+  return category ? mapCategory(category) : undefined
 }
 
-export async function getAuthor(id: string): Promise<Author | undefined> {
-  // Numeric ids resolve from mock data without a doomed API lookup
-  const numericId = Number(id)
-  if (!isNaN(numericId)) {
-    const mock = getMockAuthor(numericId)
-    if (mock) return mock
-  }
-  const data = await fetchJson<PrismaAuthor>(`/api/authors/${encodeURIComponent(id)}`)
-  if (data) {
-    return mapAuthor(data)
-  }
-  return getMockAuthor(Number(id))
+export async function getAuthor(idOrSlug: string): Promise<Author | undefined> {
+  const decoded = decodeRouteParam(idOrSlug)
+  const author = await prisma.author.findFirst({
+    where: {
+      OR: [
+        { slug: idOrSlug },
+        { slug: decoded },
+        { id: idOrSlug },
+        { id: decoded },
+      ],
+      isActive: true,
+    },
+    include: authorInclude,
+  })
+  return author ? mapAuthor(author) : undefined
+}
+
+/**
+ * Canonical author link: prefers slug, falls back to numeric id.
+ * The /author/[slug] route segment resolves both forms via getAuthor.
+ */
+export function authorHref(author: Pick<Author, 'id' | 'slug'>): string {
+  return `/author/${encodeURIComponent(String(author.slug || author.id))}`
 }
 
 export async function searchArticles(query: string): Promise<Article[]> {
-  const data = await fetchJson<{ articles: PrismaArticle[] }>(
-    `/api/search?q=${encodeURIComponent(query)}`
-  )
-  if (data?.articles?.length) {
-    return data.articles.map(mapArticle)
-  }
-  return getMockSearch(query)
+  const term = query.trim()
+  if (!term) return []
+  const articles = await prisma.article.findMany({
+    where: {
+      publishedAt: { not: null },
+      OR: [
+        { title: { contains: term, mode: 'insensitive' } },
+        { summary: { contains: term, mode: 'insensitive' } },
+        { content: { contains: term, mode: 'insensitive' } },
+        { category: { name: { contains: term, mode: 'insensitive' } } },
+        { author: { name: { contains: term, mode: 'insensitive' } } },
+      ],
+    },
+    include: articleInclude,
+    orderBy: { publishedAt: 'desc' },
+    take: 50,
+  })
+  return articles.map(mapArticle)
 }
+
+export async function getGalleries(limit = 50): Promise<GalleryItem[]> {
+  const galleries = await prisma.gallery.findMany({
+    include: { images: { orderBy: { order: 'asc' } } },
+    orderBy: { publishedAt: 'desc' },
+    take: limit,
+  })
+  return galleries.map((gallery: PrismaGallery) => ({
+    id: gallery.id,
+    title: gallery.title,
+    image: gallery.coverImage,
+    description: gallery.description,
+    date: new Date(gallery.publishedAt).toISOString().slice(0, 10),
+  }))
+}
+
+// ===================== FLIPBOOK ISSUES =====================
+
+export function mapFlipbookIssue(issue: PrismaIssue): FlipbookIssue {
+  return {
+    id: issue.id,
+    date: issue.date,
+    issueNumber: issue.issueNumber,
+    title: issue.title ?? issue.date,
+    pdfUrl: issue.pdfUrl,
+    coverImage: issue.coverImage ?? '',
+    isPremium: issue.isPremium,
+    pages: [],
+    totalPages: 0,
+    createdAt: new Date(issue.createdAt),
+  }
+}
+
+export async function getFlipbookIssues(): Promise<FlipbookIssue[]> {
+  const issues = await prisma.issue.findMany({
+    orderBy: { date: 'desc' },
+  })
+  return issues.map(mapFlipbookIssue)
+}
+

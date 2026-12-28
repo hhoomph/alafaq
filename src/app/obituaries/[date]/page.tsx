@@ -4,7 +4,7 @@ import Footer from "@/components/alafaq/Footer";
 export default async function ObituariesPage({ params }: { params: Promise<{ date: string }> }) {
   const { date } = await params;
   return (
-    <div dir="rtl" className="min-h-screen" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen">
       <Header />
       <main>
         <div className="bg-gradient-to-l from-[#005C9D] to-[#4FCFFF] py-10 text-white">

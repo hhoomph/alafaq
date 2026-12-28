@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Header from "@/components/alafaq/Header";
 import Footer from "@/components/alafaq/Footer";
 
-export const metadata: Metadata = { title: "شروط الاستخدام - جريدة الآفاق" };
+export const metadata: Metadata = { title: "شروط الاستخدام" };
 
 export default function TermsPage() {
   return (
-    <div dir="rtl" className="min-h-screen flex flex-col" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 py-10">

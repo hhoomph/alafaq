@@ -20,6 +20,11 @@ export interface UseFlipbookResult {
   prevPage: () => void
 }
 
+export interface UseFlipbookOptions {
+  initialIssues?: FlipbookIssue[]
+  initialIssue?: FlipbookIssue | null
+}
+
 interface IssuesResponse {
   issues?: FlipbookIssue[]
 }
@@ -28,16 +33,24 @@ interface IssueResponse {
   issue?: FlipbookIssue | null
 }
 
-export function useFlipbook(issueId?: string): UseFlipbookResult {
-  const [issues, setIssues] = useState<FlipbookIssue[]>([])
-  const [selectedIssue, setSelectedIssue] = useState<FlipbookIssue | null>(null)
-  const [issuesLoading, setIssuesLoading] = useState(true)
+export function useFlipbook(
+  issueId?: string,
+  options?: UseFlipbookOptions
+): UseFlipbookResult {
+  const initialIssues = options?.initialIssues
+  const initialIssue = options?.initialIssue ?? null
+  const [issues, setIssues] = useState<FlipbookIssue[]>(initialIssues ?? [])
+  const [selectedIssue, setSelectedIssue] = useState<FlipbookIssue | null>(initialIssue)
+  const [issuesLoading, setIssuesLoading] = useState(!initialIssues)
   const [issueLoading, setIssueLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
-  const issuesLoadedRef = useRef(false)
+  const issuesLoadedRef = useRef(Boolean(initialIssues))
+  const initialIssueRef = useRef(initialIssue)
+  const selectedIssueRef = useRef<FlipbookIssue | null>(initialIssue)
+  const requestedIssueRef = useRef<string | null>(initialIssue?.id ?? null)
 
-  // Load the issue list once
+  // Load the issue list once when it was not provided by the server.
   useEffect(() => {
     if (issuesLoadedRef.current) return
     issuesLoadedRef.current = true
@@ -45,7 +58,7 @@ export function useFlipbook(issueId?: string): UseFlipbookResult {
     let cancelled = false
     async function loadIssues() {
       try {
-        const res = await fetch('/api/issues', { cache: 'no-store' })
+        const res = await fetch('/api/issues')
         if (!res.ok) throw new Error(`Failed to load issues: ${res.status}`)
         const data = (await res.json()) as IssuesResponse
         if (!cancelled) setIssues(data.issues ?? [])
@@ -59,23 +72,29 @@ export function useFlipbook(issueId?: string): UseFlipbookResult {
     loadIssues()
     return () => {
       cancelled = true
+      issuesLoadedRef.current = false
     }
   }, [])
 
-  // Load the target issue (explicit issueId, otherwise the first from the list)
+  // Load the target issue only when it is not already available locally.
   useEffect(() => {
-    const targetId = issueId ?? issues[0]?.id
+    const targetId = issueId ?? initialIssueRef.current?.id ?? issues[0]?.id
     if (!targetId) return
+    if (selectedIssueRef.current?.id === targetId) return
+    if (requestedIssueRef.current === targetId) return
 
+    requestedIssueRef.current = targetId
     let cancelled = false
     async function loadIssue() {
       setIssueLoading(true)
       try {
-        const res = await fetch(`/api/issues/${targetId}`, { cache: 'no-store' })
+        const res = await fetch(`/api/issues/${targetId}`)
         if (!res.ok) throw new Error(`Failed to load issue: ${res.status}`)
         const data = (await res.json()) as IssueResponse
         if (!cancelled) {
-          setSelectedIssue(data.issue ?? null)
+          const nextIssue = data.issue ?? null
+          selectedIssueRef.current = nextIssue
+          setSelectedIssue(nextIssue)
           setCurrentPage(1)
           setError(null)
         }
@@ -89,10 +108,15 @@ export function useFlipbook(issueId?: string): UseFlipbookResult {
     loadIssue()
     return () => {
       cancelled = true
+      if (requestedIssueRef.current === targetId && selectedIssueRef.current?.id !== targetId) {
+        requestedIssueRef.current = null
+      }
     }
   }, [issueId, issues])
 
   const selectIssue = useCallback((issue: FlipbookIssue) => {
+    selectedIssueRef.current = issue
+    requestedIssueRef.current = issue.id
     setSelectedIssue(issue)
     setCurrentPage(1)
     setError(null)

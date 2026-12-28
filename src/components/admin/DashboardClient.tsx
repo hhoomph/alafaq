@@ -1,77 +1,160 @@
 'use client'
+// Data-fetching effects set loading/error state on mount; this pattern is intentional.
+/* eslint-disable react-hooks/set-state-in-effect */
 
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import {
   FileText,
   Users,
   Eye,
   MessageSquare,
   TrendingUp,
-  Calendar
+  Calendar,
+  RotateCw,
 } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n/language-context'
+import { readApiError } from '@/lib/admin-client'
 
-// Mock data for admin dashboard (database not configured)
-const mockStats = {
-  totalArticles: 24,
-  totalUsers: 156,
-  totalViews: 45231,
-  todayViews: 1234,
-  totalComments: 89,
-  recentArticles: [
-    { id: 1, title: 'الكويت تدين تكرار الاعتداءات الإيرانية وتؤكد حقها في صون سيادتها', author: { name: 'وليد عبداللطيف النصف' }, category: { name: 'محليات' }, createdAt: new Date('2026-01-15T00:00:00Z'), publishedAt: new Date('2026-01-15T00:00:00Z') },
-    { id: 2, title: 'رئاسة الأركان: الدفاعات الجوية تتصدى لهجمات صاروخية وطائرات مسيرة معادية', author: { name: 'عبدالله غازي المضف' }, category: { name: 'محليات' }, createdAt: new Date('2026-01-15T00:00:00Z'), publishedAt: new Date('2026-01-15T00:00:00Z') },
-    { id: 3, title: 'ممثلة الأمين العام للأمم المتحدة لـ الآفاق: توقيع إطار تعاون إستراتيجي', author: { name: 'الآفاق' }, category: { name: 'محليات' }, createdAt: new Date('2026-01-15T00:00:00Z'), publishedAt: new Date('2026-01-15T00:00:00Z') },
-    { id: 4, title: 'حساسية الجيرة الإيرانية', author: { name: 'فهد الظفيري' }, category: { name: 'كتاب وآراء' }, createdAt: new Date('2026-01-15T00:00:00Z'), publishedAt: new Date('2026-01-15T00:00:00Z') },
-    { id: 5, title: 'أكسيوس: الجيش الأمريكي شن ضربات على إيران', author: { name: 'الآفاق' }, category: { name: 'الآفاق الدولي' }, createdAt: new Date('2026-01-15T00:00:00Z'), publishedAt: new Date('2026-01-15T00:00:00Z') },
-  ],
-  popularArticles: [
-    { id: 1, title: 'أكسيوس: الجيش الأمريكي شن ضربات على إيران رداً على استهداف ناقلة تجارية', views: 21345 },
-    { id: 2, title: 'الكويت تفوز على السعودية في خليجي 26', views: 15678 },
-    { id: 3, title: 'الكويت تدين تكرار الاعتداءات الإيرانية وتؤكد حقها في صون سيادتها', views: 15234 },
-    { id: 4, title: '5 تمارين تُرهق الركبتين بعد سن الستين', views: 12345 },
-    { id: 5, title: 'ترامب ينشر صورة له وهو يحمل الكرة الأرضية على كتفيه', views: 11234 },
-  ],
+interface DashboardStats {
+  totalArticles: number
+  publishedArticles: number
+  draftArticles: number
+  totalUsers: number
+  activeSubscriptions: number
+  totalComments: number
+  todayViews: number
+  totalViews: number
+  uniqueVisitors: number
+}
+
+interface RecentArticle {
+  id: string
+  title: string
+  slug: string
+  createdAt: string
+  publishedAt: string | null
+  author: { name: string }
+  category: { name: string; color?: string | null }
+}
+
+interface PopularArticle {
+  id: string
+  title: string
+  slug: string
+  views: number
+}
+
+interface AnalyticsResponse {
+  stats: DashboardStats
+  recentArticles: RecentArticle[]
+  mostReadArticles: PopularArticle[]
 }
 
 export default function AdminDashboardClient() {
   const { t, language } = useLanguage()
-  const stats = mockStats
+  const [data, setData] = useState<AnalyticsResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const dateLocale = language === 'fa' ? 'fa-IR' : 'ar-SA'
+  const dateLocale = language === 'fa' ? 'fa-IR' : 'ar-KW'
+  const numberLocale = language === 'fa' ? 'fa-IR' : 'ar-KW'
 
+  const fetchAnalytics = useCallback(async (signal: AbortSignal) => {
+    setLoading(true)
+    setError('')
+    try {
+      const response = await fetch('/api/admin/analytics', { signal })
+      if (!response.ok) {
+        setError(await readApiError(response, t, t('dash.failedLoad')))
+        setData(null)
+        return
+      }
+      const payload = (await response.json()) as AnalyticsResponse
+      setData(payload)
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return
+      setError(t('dash.failedLoad'))
+      setData(null)
+    } finally {
+      setLoading(false)
+    }
+  }, [t])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchAnalytics(controller.signal)
+    return () => controller.abort()
+  }, [fetchAnalytics, reloadKey])
+
+  if (loading) {
+    return (
+      <div className="space-y-6" role="status" aria-live="polite">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Card key={index}>
+              <CardContent className="p-6">
+                <div className="h-4 w-24 rounded bg-gray-200 animate-pulse" />
+                <div className="mt-3 h-8 w-16 rounded bg-gray-200 animate-pulse" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <p className="text-center text-sm text-gray-500 py-8">{t('common.loading')}</p>
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+          <p className="text-sm text-red-600" role="alert">{error || t('dash.failedLoad')}</p>
+          <Button variant="outline" onClick={() => setReloadKey((value) => value + 1)}>
+            <RotateCw className="w-4 h-4" aria-hidden="true" />
+            {t('common.retry')}
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const { stats } = data
   const statCards = [
     {
       title: t('dash.totalArticles'),
-      value: stats.totalArticles.toString(),
+      value: stats.totalArticles,
       icon: FileText,
       color: 'text-blue-600',
       bgColor: 'bg-blue-50',
     },
     {
       title: t('dash.totalUsers'),
-      value: stats.totalUsers.toString(),
+      value: stats.totalUsers,
       icon: Users,
       color: 'text-green-600',
       bgColor: 'bg-green-50',
     },
     {
       title: t('dash.totalViews'),
-      value: stats.totalViews.toLocaleString(),
+      value: stats.totalViews,
       icon: Eye,
       color: 'text-purple-600',
       bgColor: 'bg-purple-50',
     },
     {
       title: t('dash.todayViews'),
-      value: stats.todayViews.toLocaleString(),
+      value: stats.todayViews,
       icon: TrendingUp,
       color: 'text-orange-600',
       bgColor: 'bg-orange-50',
     },
     {
       title: t('dash.comments'),
-      value: stats.totalComments.toString(),
+      value: stats.totalComments,
       icon: MessageSquare,
       color: 'text-pink-600',
       bgColor: 'bg-pink-50',
@@ -80,22 +163,21 @@ export default function AdminDashboardClient() {
 
   return (
     <div className="space-y-6">
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {statCards.map((stat) => (
           <Card key={stat.title}>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-600">
                     {stat.title}
                   </p>
                   <p className="text-2xl font-bold text-gray-900 mt-2">
-                    {stat.value}
+                    {stat.value.toLocaleString(numberLocale)}
                   </p>
                 </div>
-                <div className={`${stat.bgColor} p-3 rounded-lg`}>
-                  <stat.icon className={`w-6 h-6 ${stat.color}`} />
+                <div className={`${stat.bgColor} p-3 rounded-lg shrink-0`}>
+                  <stat.icon className={`w-6 h-6 ${stat.color}`} aria-hidden="true" />
                 </div>
               </div>
             </CardContent>
@@ -104,77 +186,92 @@ export default function AdminDashboardClient() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Articles */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Calendar className="w-5 h-5" />
+              <Calendar className="w-5 h-5" aria-hidden="true" />
               {t('dash.recentArticles')}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {stats.recentArticles.map((article) => (
-                <div
-                  key={article.id}
-                  className="flex items-start justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-                >
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-medium text-gray-900 truncate">
-                      {article.title}
-                    </h3>
-                    <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
-                      <span>{article.author.name}</span>
-                      <span>•</span>
-                      <span>{article.category.name}</span>
-                      <span>•</span>
-                      <span>
-                        {new Date(article.createdAt).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
-                      </span>
-                    </div>
-                  </div>
-                  {article.publishedAt && (
-                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                      {t('common.published')}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Popular Articles */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5" />
-              {t('dash.mostPopular')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {stats.popularArticles.map((article, index) => (
-                <div
-                  key={article.id}
-                  className="flex items-start justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-                >
-                  <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-primary text-white text-xs font-bold rounded-full">
-                      {index + 1}
-                    </span>
+            {data.recentArticles.length === 0 ? (
+              <div className="text-center py-8 text-sm text-gray-500">{t('dash.noRecent')}</div>
+            ) : (
+              <div className="space-y-3">
+                {data.recentArticles.map((article) => (
+                  <Link
+                    key={article.id}
+                    href={`/admin/articles/${article.id}/edit`}
+                    className="flex items-start justify-between gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                  >
                     <div className="flex-1 min-w-0">
                       <h3 className="text-sm font-medium text-gray-900 truncate">
                         {article.title}
                       </h3>
-                      <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
-                        <span>{article.views.toLocaleString()} {t('common.views')}</span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-gray-500">
+                        <span>{article.author.name}</span>
+                        <span aria-hidden="true">•</span>
+                        <span>{article.category.name}</span>
+                        <span aria-hidden="true">•</span>
+                        <span>
+                          {new Date(article.publishedAt ?? article.createdAt).toLocaleDateString(dateLocale, {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                            timeZone: 'UTC',
+                          })}
+                        </span>
                       </div>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                    {article.publishedAt && (
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 shrink-0">
+                        {t('common.published')}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="w-5 h-5" aria-hidden="true" />
+              {t('dash.mostPopular')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data.mostReadArticles.length === 0 ? (
+              <div className="text-center py-8 text-sm text-gray-500">{t('dash.noPopular')}</div>
+            ) : (
+              <div className="space-y-3">
+                {data.mostReadArticles.map((article, index) => (
+                  <Link
+                    key={article.id}
+                    href={`/admin/articles/${article.id}/edit`}
+                    className="flex items-start justify-between gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                  >
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-primary text-white text-xs font-bold rounded-full">
+                        {index + 1}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-sm font-medium text-gray-900 truncate">
+                          {article.title}
+                        </h3>
+                        <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
+                          <span>
+                            {article.views.toLocaleString(numberLocale)} {t('common.views')}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

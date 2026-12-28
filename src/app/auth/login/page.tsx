@@ -1,11 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Header from "@/components/alafaq/Header";
 import Footer from "@/components/alafaq/Footer";
 import { authClient } from '@/lib/better-auth/auth-client'
 
 export default function LoginPage() {
+  const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -17,19 +19,26 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      await authClient.signIn.email({
+      const { error: signInError } = await authClient.signIn.email({
         email,
         password,
       })
+      if (signInError) {
+        setError('البريد الإلكتروني أو كلمة المرور غير صحيحة')
+        return
+      }
+      // Session cookie is set by better-auth; open the admin panel
+      router.replace('/admin')
+      router.refresh()
     } catch {
-      setError('Invalid email or password')
+      setError('تعذر الاتصال بالخادم. حاول مرة أخرى.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div dir="rtl" className="min-h-screen flex flex-col" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 flex items-center justify-center bg-gray-50 py-12">
         <div className="bg-white rounded-sm border border-gray-200 shadow-sm p-8 w-full max-w-md">

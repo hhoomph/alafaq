@@ -2,8 +2,8 @@ import Header from "@/components/alafaq/Header";
 import Footer from "@/components/alafaq/Footer";
 import { ArticleCard } from "@/components/alafaq/ArticleCard";
 import { searchArticles } from "@/lib/data-adapter";
-
 export const dynamic = 'force-dynamic'
+
 
 function ArticleGridWithResults({ results }: { results: Awaited<ReturnType<typeof searchArticles>> }) {
   return (
@@ -19,7 +19,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const { q } = await searchParams
   const results = q ? await searchArticles(q) : []
   return (
-    <div dir="rtl" className="min-h-screen" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen">
       <Header />
       <main>
         <div className="bg-gradient-to-l from-[#005C9D] to-[#4FCFFF] py-10 text-white">

@@ -31,7 +31,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen flex flex-col" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 flex items-center justify-center bg-gray-50 py-12">
         <div className="bg-white rounded-sm border border-gray-200 shadow-sm p-8 w-full max-w-md">

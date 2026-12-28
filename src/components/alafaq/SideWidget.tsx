@@ -57,8 +57,8 @@ const articleList = [
 
 export default function SideWidget() {
   return (
-    <section className="max-w-7xl mx-auto px-4 py-8">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Main content area - Article Grid */}
         <div className="lg:col-span-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -69,6 +69,7 @@ export default function SideWidget() {
                     src={article.image}
                     alt={article.title}
                     fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
@@ -81,8 +82,8 @@ export default function SideWidget() {
         </div>
 
         {/* Side Widget - Most Read */}
-        <div className="bg-[#EFF3F5] rounded-sm p-4">
-          <h3 className="text-lg font-bold text-[#005C9C] mb-4 border-b-2 border-[#005C9C] pb-2">الأكثر قراءة</h3>
+        <div className="bg-brand-bg-light rounded-sm p-4">
+          <h3 className="text-lg font-bold text-brand-primary mb-4 border-b-2 border-brand-primary pb-2">الأكثر قراءة</h3>
           <div className="space-y-3">
             {articleList.slice(0, 5).map((article) => (
               <div key={article.id} className="flex gap-3 group cursor-pointer">
@@ -91,16 +92,17 @@ export default function SideWidget() {
                     src={article.image}
                     alt={article.title}
                     fill
+                    sizes="80px"
                     className="object-cover"
                   />
                   <div className="absolute bottom-0 right-0">
-                    <span className="text-[#005C9C] font-bold text-lg leading-none" style={{ textShadow: "0 0 2px white" }}>
+                    <span className="text-brand-primary font-bold text-lg leading-none" style={{ textShadow: "0 0 2px white" }}>
                       {String(article.id).padStart(2, '0')}
                     </span>
                   </div>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-xs font-medium text-gray-800 leading-snug line-clamp-3 group-hover:text-[#005C9C] transition-colors">
+                  <h4 className="text-xs font-medium text-gray-800 leading-snug line-clamp-3 group-hover:text-brand-primary transition-colors">
                     {article.title}
                   </h4>
                 </div>

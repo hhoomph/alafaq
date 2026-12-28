@@ -1,12 +1,14 @@
 import Header from "@/components/alafaq/Header";
 import Footer from "@/components/alafaq/Footer";
 import FlipbookSection from "@/components/flipbook/FlipbookSection";
+import { getLatestFlipbookIssue } from "@/lib/flipbook";
 
 export const dynamic = 'force-dynamic'
 
-export default function TodaysIssuePage() {
+export default async function TodaysIssuePage() {
+  const issue = await getLatestFlipbookIssue();
   return (
-    <div dir="rtl" className="min-h-screen" style={{ fontFamily: "'AlAfaq Font', 'Cairo', 'Changa', 'IBM-Plex-Sans', sans-serif" }}>
+    <div className="min-h-screen">
       <Header />
       <main>
         <div className="bg-gradient-to-l from-[#005C9D] to-[#4FCFFF] py-10 text-white">
@@ -16,7 +18,11 @@ export default function TodaysIssuePage() {
           </div>
         </div>
         <section className="max-w-7xl mx-auto px-4 py-8">
-          <FlipbookSection />
+          {issue ? (
+            <FlipbookSection issue={issue} />
+          ) : (
+            <p className="text-center text-gray-500 py-12">لا توجد أعداد منشورة بعد</p>
+          )}
         </section>
       </main>
       <Footer />

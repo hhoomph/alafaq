@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
+import { hashPassword } from 'better-auth/crypto'
 
 const prisma = new PrismaClient()
 
@@ -50,7 +51,7 @@ async function main() {
       slug: 'local-news',
       description: 'آخر الأخبار المحلية والعاجلة',
       color: '#dc2626',
-      gradient: 'from-red-500 to-red-600',
+      gradient: 'linear-gradient(to left bottom, #dc2626, #ef4444)',
       order: 1,
     },
     {
@@ -58,7 +59,7 @@ async function main() {
       slug: 'international-news',
       description: 'أخبار العالم والمناقشات الدولية',
       color: '#2563eb',
-      gradient: 'from-blue-500 to-blue-600',
+      gradient: 'linear-gradient(to left bottom, #2563eb, #3b82f6)',
       order: 2,
     },
     {
@@ -66,7 +67,7 @@ async function main() {
       slug: 'economy',
       description: 'آخر المستجدات الاقتصادية والأسواق المالية',
       color: '#16a34a',
-      gradient: 'from-green-500 to-green-600',
+      gradient: 'linear-gradient(to left bottom, #16a34a, #22c55e)',
       order: 3,
     },
     {
@@ -74,7 +75,7 @@ async function main() {
       slug: 'sports',
       description: 'آخر أخبار الرياضة المحلية والدولية',
       color: '#f59e0b',
-      gradient: 'from-yellow-500 to-yellow-600',
+      gradient: 'linear-gradient(to left bottom, #f59e0b, #fbbf24)',
       order: 4,
     },
     {
@@ -82,7 +83,7 @@ async function main() {
       slug: 'technology',
       description: 'أخبار التقنية والابتكار',
       color: '#8b5cf6',
-      gradient: 'from-purple-500 to-purple-600',
+      gradient: 'linear-gradient(to left bottom, #8b5cf6, #a78bfa)',
       order: 5,
     },
     {
@@ -90,7 +91,7 @@ async function main() {
       slug: 'culture-arts',
       description: 'أخبار الثقافة والفنون والأدب',
       color: '#ec4899',
-      gradient: 'from-pink-500 to-pink-600',
+      gradient: 'linear-gradient(to left bottom, #ec4899, #f472b6)',
       order: 6,
     },
   ]
@@ -106,7 +107,7 @@ async function main() {
   console.log('✅ Created categories')
 
   const adminHashedPassword = await bcrypt.hash('admin123', 12)
-  await prisma.user.upsert({
+  const adminUser = await prisma.user.upsert({
     where: { email: 'admin@alafaq.com' },
     update: {},
     create: {
@@ -115,6 +116,24 @@ async function main() {
       password: adminHashedPassword,
       role: 'SUPERADMIN',
       emailVerified: true,
+    },
+  })
+
+  // Better Auth stores credential passwords on the Account model.
+  const credentialPassword = await hashPassword('admin123')
+  await prisma.account.upsert({
+    where: {
+      providerId_accountId: {
+        providerId: 'credential',
+        accountId: adminUser.id,
+      },
+    },
+    update: {},
+    create: {
+      userId: adminUser.id,
+      accountId: adminUser.id,
+      providerId: 'credential',
+      password: credentialPassword,
     },
   })
 
@@ -166,14 +185,14 @@ async function main() {
     {
       issueNumber: 18642,
       date: '2026-12-23',
-      pdfUrl: '/pdf/sample-issue.pdf',
+      pdfUrl: '/api/pdf?file=AlAfaQ.No.177.pdf',
       coverImage: 'https://dqnxlhsgmg1ih.cloudfront.net/logos/1721913224175_osUcD.svg',
       isPremium: false,
     },
     {
       issueNumber: 18641,
       date: '2026-12-22',
-      pdfUrl: '/pdf/sample-issue.pdf',
+      pdfUrl: '/api/pdf?file=AlAfaQ.No.176.pdf',
       coverImage: 'https://dqnxlhsgmg1ih.cloudfront.net/logos/1721913224175_osUcD.svg',
       isPremium: false,
     },

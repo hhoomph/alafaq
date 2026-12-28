@@ -15,11 +15,11 @@ export const categories: Category[] = [
 
 // ===================== AUTHORS =====================
 export const authors: Author[] = [
-  { id: 1, name: "وليد عبداللطيف النصف", avatar: "", title: "رئيس التحرير", bio: "رئيس تحرير جريدة الآفاق", articleCount: 245 },
-  { id: 2, name: "عبدالله غازي المضف", avatar: "", title: "نائب رئيس التحرير", bio: "نائب رئيس تحرير جريدة الآفاق", articleCount: 189 },
-  { id: 3, name: "د. نوح باقر", avatar: "", title: "كاتب", bio: "كاتب في الشؤون الصحية", articleCount: 67 },
-  { id: 4, name: "محمد السعيد", avatar: "", title: "صحفي", bio: "صحفي متخصص في الشؤون المحلية", articleCount: 112 },
-  { id: 5, name: "فهد الظفيري", avatar: "", title: "كاتب", bio: "كاتب في الشؤون السياسية", articleCount: 89 },
+  { id: 1, name: "وليد عبداللطيف النصف", slug: "walid-alnassaf", avatar: "", title: "رئيس التحرير", bio: "رئيس تحرير جريدة الآفاق", articleCount: 245 },
+  { id: 2, name: "عبدالله غازي المضف", slug: "abdullah-almudhaf", avatar: "", title: "نائب رئيس التحرير", bio: "نائب رئيس تحرير جريدة الآفاق", articleCount: 189 },
+  { id: 3, name: "د. نوح باقر", slug: "dr-nouh-baqer", avatar: "", title: "كاتب", bio: "كاتب في الشؤون الصحية", articleCount: 67 },
+  { id: 4, name: "محمد السعيد", slug: "mohammed-alsaied", avatar: "", title: "صحفي", bio: "صحفي متخصص في الشؤون المحلية", articleCount: 112 },
+  { id: 5, name: "فهد الظفيري", slug: "fahad-althafiri", avatar: "", title: "كاتب", bio: "كاتب في الشؤون السياسية", articleCount: 89 },
 ];
 
 // ===================== RAW ARTICLE DATA =====================
@@ -141,8 +141,9 @@ export function getCategory(id: number): Category | undefined {
   return categories.find((c) => c.id === id);
 }
 
-export function getAuthor(id: number): Author | undefined {
-  return authors.find((a) => a.id === id);
+export function getAuthor(idOrSlug: number | string): Author | undefined {
+  const slug = typeof idOrSlug === 'string' ? idOrSlug.toLowerCase().normalize('NFC') : String(idOrSlug);
+  return authors.find((a) => a.id === idOrSlug || a.slug?.toLowerCase().normalize('NFC') === slug);
 }
 
 export function searchArticles(query: string): Article[] {
