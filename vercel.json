@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npx prisma migrate deploy && npx next build"
+  "buildCommand": "DATABASE_URL=\"${ALAFAQ_DATABASE_URL:-$DATABASE_URL}\" npx prisma migrate deploy && npx next build"
 }
