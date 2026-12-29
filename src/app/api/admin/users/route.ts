@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
-import { Prisma, UserRole } from '@prisma/client'
+import { Prisma, UserRole } from '@/generated/prisma/client'
 import { z } from 'zod'
 import { hashPassword } from 'better-auth/crypto'
 import { auth } from '@/lib/better-auth'

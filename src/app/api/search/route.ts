@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import type { Category, Article, Author } from '@prisma/client'
+import type { Category, Article, Author } from '@/generated/prisma/client'
 
 interface SearchResults {
   articles: (Article & { category: Category; author: Author })[]

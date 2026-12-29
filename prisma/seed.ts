@@ -1,8 +1,8 @@
-import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import { hashPassword } from 'better-auth/crypto'
 
-const prisma = new PrismaClient()
+// Reuse the shared PrismaClient singleton (PrismaPg driver adapter already wired).
+import { prisma } from '../src/lib/prisma'
 
 async function main() {
   console.log('🌱 Starting database seed...')

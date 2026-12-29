@@ -39,7 +39,7 @@ A full-stack Arabic-language news platform built with Next.js 16, React 19, Type
 
 ### Backend
 - **Runtime**: Node.js 24+
-- **ORM**: Prisma 6
+- **ORM**: Prisma 7 (driver-adapter architecture: connection URL in `prisma.config.ts`, app connects via `@prisma/adapter-pg`)
 - **Authentication**: NextAuth.js 4
 - **Validation**: Zod 3
 - **Password Hashing**: bcryptjs
@@ -207,10 +207,11 @@ bun run typecheck        # Run TypeScript check
 bun run check            # Run lint + typecheck + build
 
 # Database
-bun run prisma:generate  # Generate Prisma client
+bun run prisma:generate  # Generate Prisma client into src/generated/prisma
 bun run prisma:migrate   # Run database migrations
 bun run prisma:seed      # Seed database
 bun run prisma:studio    # Open Prisma Studio
+bun run db:test          # Verify DB connectivity via the PrismaPg driver adapter
 ```
 
 ## Database Schema

@@ -1,10 +1,14 @@
+// Prisma 7 generator: emits the typed client into src/generated/prisma
+// (imported throughout the app via the `@/generated/prisma/*` path alias).
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
+// Prisma 7: connection URLs are configured in prisma.config.ts (CLI/Migrate);
+// the app connects through the @prisma/adapter-pg driver adapter instead.
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {

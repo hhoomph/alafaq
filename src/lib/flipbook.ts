@@ -1,4 +1,4 @@
-import { Issue } from '@prisma/client'
+import { Issue } from '@/generated/prisma/client'
 import { prisma } from '@/lib/prisma'
 import type { FlipbookIssue, FlipbookPage } from '@/types/flipbook'
 
