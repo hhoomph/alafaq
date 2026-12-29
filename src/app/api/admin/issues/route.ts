@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { z } from 'zod'
-import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { uploadFile, STORAGE_TYPE } from '@/lib/storage'
 import { prismaErrorResponse, zodErrorResponse } from '@/lib/admin-api'
 
 const MAX_PDF_BYTES = 50 * 1024 * 1024
@@ -111,10 +111,15 @@ export async function POST(request: NextRequest) {
       const originalName = path.basename(file.name).replace(/[^a-zA-Z0-9.-]/g, '_') || `issue-${issueNumber}.pdf`
       const withPrefix = `issue-${issueNumber}-${originalName}`
       const filename = withPrefix.toLowerCase().endsWith('.pdf') ? withPrefix : `${withPrefix}.pdf`
-      const publicDir = path.join(process.cwd(), 'public', 'pdf')
-      await mkdir(publicDir, { recursive: true })
-      await writeFile(path.join(publicDir, filename), Buffer.from(await file.arrayBuffer()))
-      pdfUrl = `/api/pdf?file=${encodeURIComponent(filename)}`
+      const uploaded = await uploadFile(
+        Buffer.from(await file.arrayBuffer()),
+        `pdf/${filename}`,
+        'application/pdf',
+      )
+      pdfUrl =
+        STORAGE_TYPE === 's3'
+          ? uploaded.url
+          : `/api/pdf?file=${encodeURIComponent(filename)}`
     }
     if (!pdfUrl) {
       return NextResponse.json(

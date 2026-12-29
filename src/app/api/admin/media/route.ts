@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { Prisma } from '@/generated/prisma/client'
 import { z } from 'zod'
 import { auth } from '@/lib/better-auth'
+import {
+  uploadFile,
+  deleteFile,
+  STORAGE_TYPE,
+} from '@/lib/storage'
 import { parsePagination, prismaErrorResponse, zodErrorResponse } from '@/lib/admin-api'
 
 const MAX_MEDIA_BYTES = 50 * 1024 * 1024
@@ -162,28 +166,32 @@ export async function POST(request: NextRequest) {
         .replace(/^[-.]+/, '') || `upload${extensionForMime(file.type)}`
       const hasExtension = /\.[a-zA-Z0-9]+$/.test(safeBase)
       const storedName = `${Date.now()}-${randomUUID().slice(0, 8)}-${hasExtension ? safeBase : `${safeBase}${extensionForMime(file.type)}`}`
+
+      const uploadBuffer = Buffer.from(await file.arrayBuffer())
+      const uploaded = await uploadFile(
+        uploadBuffer,
+        `uploads/${storedName}`,
+        file.type,
+      )
+      const url =
+        STORAGE_TYPE === 's3' ? uploaded.url : `/api/uploads?file=${encodeURIComponent(storedName)}`
       const categoryIdRaw = String(formData.get('categoryId') ?? '').trim()
       const data = mediaSchema.parse({
         filename: storedName,
         originalName,
         mimeType: file.type,
         size: file.size,
-        url: `/api/uploads?file=${encodeURIComponent(storedName)}`,
+        url,
         alt: String(formData.get('alt') ?? '').trim() || null,
         caption: String(formData.get('caption') ?? '').trim() || null,
         categoryId: categoryIdRaw || null,
       })
 
-      const uploadDir = path.join(process.cwd(), 'public', 'uploads')
-      const uploadPath = path.join(uploadDir, storedName)
-      await mkdir(uploadDir, { recursive: true })
-      await writeFile(uploadPath, Buffer.from(await file.arrayBuffer()))
-
       try {
         const media = await createMediaRecord(uploadedById, data)
         return NextResponse.json(media, { status: 201 })
       } catch (dbError) {
-        await unlink(uploadPath).catch(() => undefined)
+        await deleteFile(`uploads/${storedName}`).catch(() => undefined)
         throw dbError
       }
     }

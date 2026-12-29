@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { readFile } from 'node:fs/promises'
+import { readFileStorage } from '@/lib/storage'
 import path from 'node:path'
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -16,7 +16,7 @@ const MIME_BY_EXT: Record<string, string> = {
   '.ogg': 'audio/ogg',
 }
 
-// Serves uploaded media files from disk so they work in standalone builds too.
+// Serves uploaded media files from S3 (production) or public/uploads (local dev).
 export async function GET(request: Request) {
   const url = new URL(request.url)
   const fileParam = url.searchParams.get('file') ?? ''
@@ -24,10 +24,10 @@ export async function GET(request: Request) {
   if (!safeFile) {
     return new NextResponse('Not found', { status: 404 })
   }
-  const filePath = path.join(process.cwd(), 'public', 'uploads', safeFile)
   try {
-    const data = await readFile(filePath)
-    const contentType = MIME_BY_EXT[path.extname(safeFile).toLowerCase()] ?? 'application/octet-stream'
+    const data = await readFileStorage(`uploads/${safeFile}`)
+    const contentType =
+      MIME_BY_EXT[path.extname(safeFile).toLowerCase()] ?? 'application/octet-stream'
     return new NextResponse(new Uint8Array(data), {
       headers: {
         'Content-Type': contentType,
