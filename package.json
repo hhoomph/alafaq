@@ -34,7 +34,7 @@
     "db:studio": "prisma studio",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev --name init",
-    "prisma:seed": "node prisma/seed.mts",
+    "prisma:seed": "npx tsx prisma/seed.mts",
     "prisma:studio": "prisma studio",
     "postinstall": "prisma generate"
   },
