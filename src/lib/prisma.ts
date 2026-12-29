@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '@/generated/prisma/client'
+import { PrismaClient } from '../generated/prisma/client'
 
 // Prisma 7: the driver adapter owns the connection (no URL in the schema).
 // The pool is managed by `pg`; pool sizing can be tuned via PrismaPg options.
