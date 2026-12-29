@@ -170,7 +170,7 @@ function FlipbookViewerInner({
       tabIndex={0}
       onKeyDown={handleKeyDown}
     >
-      {/* <div className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-brand-border/70 bg-white px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+      <div className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-brand-border/70 bg-white px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
         <IssueSelector
           issues={issues}
           selectedIssue={issue}
@@ -184,7 +184,7 @@ function FlipbookViewerInner({
             {issue.date}
           </span>
         </div>
-      </div> */}
+      </div>
 
       <div className="flipbook-page-area relative flex-1 min-h-[55vh] sm:min-h-[480px] bg-neutral-100 overflow-hidden touch-pan-y" tabIndex={-1}>
         {isLoading && (
