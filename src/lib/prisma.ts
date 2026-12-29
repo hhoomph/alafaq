@@ -13,7 +13,14 @@ function resolveConnectionString(): string {
   return connectionString
 }
 
-const adapter = new PrismaPg({ connectionString: resolveConnectionString() })
+// Serverless-friendly pool: cap concurrent connections and fail fast
+// instead of hanging when the database is saturated.
+const adapter = new PrismaPg({
+  connectionString: resolveConnectionString(),
+  max: 5,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 5_000,
+})
 
 const globalForPrisma = global as unknown as { prisma: PrismaClient }
 

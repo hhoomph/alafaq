@@ -104,3 +104,5 @@ implementation_plan.md
 
 # Share exception (must come after /scripts/*): DB connectivity smoke test
 !scripts/test-database.ts
+.vercel
+.env*
