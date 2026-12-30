@@ -9,7 +9,10 @@ export async function GET() {
     return new NextResponse(new Uint8Array(data), {
       headers: {
         'Content-Type': 'application/javascript',
-        'Cache-Control': 'public, max-age=3600',
+        // Immutable bundled asset: the worker only changes with a new deploy,
+        // so a year-long cache is safe and avoids re-downloading ~1MB on
+        // every mobile visit.
+        'Cache-Control': 'public, max-age=31536000, immutable',
       },
     })
   } catch {
