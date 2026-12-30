@@ -120,7 +120,7 @@ export default function FlipbookControls({
 
   return (
     <div
-      className="relative z-20 flex shrink-0 flex-wrap items-center gap-2 border-t border-white/10 bg-[#081a2b] px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5"
+      className="flipbook-controls relative z-20 flex shrink-0 flex-wrap items-center gap-2 border-t border-white/10 bg-[#081a2b] px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5"
       dir={isRtl ? 'rtl' : 'ltr'}
       role="toolbar"
       aria-label={t('flipbook.controls')}

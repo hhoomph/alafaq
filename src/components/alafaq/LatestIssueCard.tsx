@@ -2,6 +2,7 @@
 import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlipbookIssue } from '@/types/flipbook'
+import { LanguageProvider } from '@/lib/i18n/language-context'
 // Reuses the existing FlipbookViewer (react-pageflip + react-pdf) so the weekly
 // magazine displays as a page-flip book. Imported dynamically with ssr: false
 // because react-pdf touches browser globals (same pattern as FlipbookSection).
@@ -99,12 +100,15 @@ export function LatestIssueCard({ issues }: LatestIssueCardProps) {
         ))}
       </div>
       <div ref={viewerRef} className="bg-white rounded-lg border border-brand-border overflow-y-auto max-h-[85vh]" style={{ minHeight: viewerHeight, height: viewerHeight }}>
-        <FlipbookViewer
-          issueId={selected.id}
-          width={pageWidth}
-          height={viewerHeight}
-          onIssueChange={(iss) => setSelectedIndex(sorted.findIndex((i) => i.id === iss.id))}
-        />
+        {/* The public magazine is Arabic-only; pin the flipbook subtree. */}
+        <LanguageProvider pinned="ar">
+          <FlipbookViewer
+            issueId={selected.id}
+            width={pageWidth}
+            height={viewerHeight}
+            onIssueChange={(iss) => setSelectedIndex(sorted.findIndex((i) => i.id === iss.id))}
+          />
+        </LanguageProvider>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <a
