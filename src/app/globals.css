@@ -383,6 +383,39 @@ svg {
   .flipbook-page-number {
     @apply text-[10px] px-1.5 py-0.5;
   }
+
+  /* Enhanced mobile flipbook controls */
+  .flipbook-controls {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .flipbook-controls > div:first-child {
+    flex-direction: row !important;
+    justify-content: space-between !important;
+  }
+
+  .flipbook-controls > div:nth-child(2) {
+    width: 100% !important;
+    margin: 12px 0 4px;
+  }
+
+  .flipbook-controls button span {
+    display: inline !important;
+  }
+
+  .flipbook-slider {
+    display: block !important;
+  }
+
+  .flipbook-controls input[type="text"] {
+    width: 60px !important;
+  }
+
+  .flipbook-controls input[type="text"] + span {
+    display: block !important;
+    font-size: 11px !important;
+  }
 }
 @theme {
   --color-brand-primary: #005C9C;

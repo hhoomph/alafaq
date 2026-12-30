@@ -135,7 +135,7 @@ export default function FlipbookControls({
           className={`${buttonBase} bg-gradient-to-l from-[#005C9C] to-[#0176c3] px-3 text-white shadow-[0_8px_20px_-10px_rgba(0,163,218,0.9)] hover:brightness-110 active:scale-[0.98] sm:px-4`}
         >
           <PrevIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="hidden whitespace-nowrap sm:inline">{t('flipbook.previous')}</span>
+          <span className={isRtl ? 'inline' : 'hidden whitespace-nowrap sm:inline'}>{t('flipbook.previous')}</span>
         </button>
         <button
           type="button"
@@ -145,7 +145,7 @@ export default function FlipbookControls({
           title={t('flipbook.next')}
           className={`${buttonBase} bg-gradient-to-l from-[#005C9C] to-[#0176c3] px-3 text-white shadow-[0_8px_20px_-10px_rgba(0,163,218,0.9)] hover:brightness-110 active:scale-[0.98] sm:px-4`}
         >
-          <span className="hidden whitespace-nowrap sm:inline">{t('flipbook.next')}</span>
+          <span className={isRtl ? 'inline' : 'hidden whitespace-nowrap sm:inline'}>{t('flipbook.next')}</span>
           <NextIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>
       </div>

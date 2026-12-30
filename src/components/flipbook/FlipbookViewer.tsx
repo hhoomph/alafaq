@@ -41,6 +41,8 @@ function FlipbookViewerInner({
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
+  const [visiblePages, setVisiblePages] = useState({ start: 1, end: 10 })
+  const [loadingPhase, setLoadingPhase] = useState<'metadata' | 'parse' | 'render'>('metadata')
   // Track the last seen issue id so we can reset the flipbook state in
   // place when the selected issue changes (without unmounting the
   // component). This is React's recommended "adjust state during render"
@@ -53,6 +55,8 @@ function FlipbookViewerInner({
     setCurrentPage(1)
     setNumPages(0)
     setIsLoading(true)
+    setVisiblePages({ start: 1, end: 10 })
+    setLoadingPhase('metadata')
   }
 
   const onDocumentLoadSuccess = useCallback(
@@ -60,6 +64,10 @@ function FlipbookViewerInner({
       setNumPages(nextNumPages)
       setCurrentPage(1)
       setIsLoading(false)
+      setLoadingPhase('metadata')
+      setTimeout(() => {
+        setLoadingPhase('render')
+      }, 300)
     },
     [],
   )
@@ -84,6 +92,35 @@ function FlipbookViewerInner({
       api?.turnToPage(0)
     }
   }, [numPages, currentPage])
+
+  // Lazy page rendering - track visible pages from flipbook viewport
+  useEffect(() => {
+    if (!flipRef.current || numPages <= 10) return
+
+    const updateVisiblePages = () => {
+      const viewport = (flipRef.current as unknown as {
+        pageFlip?: () => { min: number; max: number }
+      })?.pageFlip?.()
+      if (viewport) {
+        setVisiblePages({ start: viewport.min + 1, end: viewport.max + 1 })
+      }
+    }
+
+    const api = (flipRef.current as unknown as {
+      pageFlip?: () => { turnToPage: (pageIndex: number) => void; addEventListener: (event: string, handler: () => void) => void; removeEventListener: (event: string, handler: () => void) => void }
+    })?.pageFlip?.()
+
+    if (api) {
+      api.addEventListener('page-flipped', updateVisiblePages)
+      setTimeout(updateVisiblePages, 100)
+    }
+
+    return () => {
+      if (api) {
+        api.removeEventListener('page-flipped', updateVisiblePages)
+      }
+    }
+  }, [numPages])
   const goToPage = useCallback(
     (page: number) => {
       const clamped = Math.min(Math.max(page, 1), Math.max(numPages, 1))
@@ -119,6 +156,21 @@ function FlipbookViewerInner({
   }, [])
 
   const isRtl = language === 'fa' || language === 'ar'
+
+  // Prefetch adjacent pages for smoother swiping
+  useEffect(() => {
+    if (numPages <= 15 || isLoading || !issue.pdfUrl) return
+
+    const pagesToPrefetch = [1, 2, 3]
+
+    Promise.all(
+      pagesToPrefetch.map(pageNum =>
+        fetch(`${issue.pdfUrl}`)
+          .then(res => res.blob())
+          .catch(err => console.error(`Failed to prefetch page ${pageNum}:`, err))
+      )
+    )
+  }, [numPages, issue.pdfUrl, isLoading])
 
   // Keyboard navigation: arrows/page keys move through pages, Home/End jump
   // to the first/last page. Inputs and focused controls keep their own keys.
@@ -159,6 +211,22 @@ function FlipbookViewerInner({
     [isRtl, nextPage, prevPage, goToPage, numPages],
   )
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 600
+  const isTablet = typeof window !== 'undefined' && window.innerWidth < 1024
+
+  const getRenderScale = useCallback(() => {
+    if (isMobile) return 0.6
+    if (isTablet) return 0.8
+    return 1.0
+  }, [isMobile, isTablet])
+
+  const displayPageWidth = width * getRenderScale()
+
+  const shouldRenderPage = (pageNum: number) => {
+    if (numPages <= 10) return true
+    return pageNum >= visiblePages.start && pageNum <= visiblePages.end
+  }
+
   return (
     <div
       id="flipbook-viewer"
@@ -187,7 +255,7 @@ function FlipbookViewerInner({
       </div>
 
       <div className="flipbook-page-area relative flex-1 min-h-[55vh] sm:min-h-[480px] bg-neutral-100 overflow-hidden touch-pan-y" tabIndex={-1}>
-        {isLoading && (
+        {(isLoading || loadingPhase === 'metadata') && (
           <div
             className="absolute inset-0 z-20 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6"
             role="status"
@@ -244,10 +312,10 @@ function FlipbookViewerInner({
               ref={flipRef}
               size="stretch"
               startPage={0}
-              width={width}
+              width={displayPageWidth}
               height={height}
               style={{}}
-              minWidth={4000}
+              minWidth={2000}
               maxWidth={2000}
               minHeight={400}
               maxHeight={2000}
@@ -256,26 +324,36 @@ function FlipbookViewerInner({
               usePortrait={true}
               startZIndex={100}
               autoSize={false}
-              maxShadowOpacity={0.5}
+              maxShadowOpacity={0.3}
               showCover={true}
               mobileScrollSupport={true}
               clickEventForward={false}
-              useMouseEvents={true}
-              swipeDistance={30}
+              useMouseEvents={false}
+              swipeDistance={15}
               showPageCorners={true}
               disableFlipByClick={false}
               onFlip={onFlip}
             >
-              {Array.from({ length: numPages }, (_, i) => (
-                <div key={i + 1} className="flipbook-page bg-white">
-                  <PdfPage
-                    pageNumber={i + 1}
-                    renderTextLayer={false}
-                    renderAnnotationLayer={false}
-                  />
-                  <div className="flipbook-page-number">{i + 1}</div>
-                </div>
-              ))}
+              {Array.from({ length: numPages }, (_, i) => {
+                const pageNum = i + 1
+                const isVisible = shouldRenderPage(pageNum)
+
+                return (
+                  <div
+                    key={i + 1}
+                    className={`flipbook-page bg-white ${!isVisible ? 'opacity-10 blur-sm' : 'animate-in fade-in duration-200'}`}
+                  >
+                    <PdfPage
+                      pageNumber={pageNum}
+                      width={isMobile ? width * 0.6 : width}
+                      renderTextLayer={false}
+                      renderAnnotationLayer={false}
+                      className="mb-2 shadow max-w-full"
+                    />
+                    <div className="flipbook-page-number">{pageNum}</div>
+                  </div>
+                )
+              })}
             </HTMLFlipBook>
           ) : null}
         </Document>
