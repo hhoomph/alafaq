@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import HTMLFlipBook from 'react-pageflip'
 import { Document, Page as PdfPage } from 'react-pdf'
 import IssueSelector from './IssueSelector'
@@ -41,8 +41,6 @@ function FlipbookViewerInner({
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
-  const [visiblePages, setVisiblePages] = useState({ start: 1, end: 10 })
-  const [loadingPhase, setLoadingPhase] = useState<'metadata' | 'parse' | 'render'>('metadata')
   // Track the last seen issue id so we can reset the flipbook state in
   // place when the selected issue changes (without unmounting the
   // component). This is React's recommended "adjust state during render"
@@ -55,8 +53,6 @@ function FlipbookViewerInner({
     setCurrentPage(1)
     setNumPages(0)
     setIsLoading(true)
-    setVisiblePages({ start: 1, end: 10 })
-    setLoadingPhase('metadata')
   }
 
   const onDocumentLoadSuccess = useCallback(
@@ -64,10 +60,6 @@ function FlipbookViewerInner({
       setNumPages(nextNumPages)
       setCurrentPage(1)
       setIsLoading(false)
-      setLoadingPhase('metadata')
-      setTimeout(() => {
-        setLoadingPhase('render')
-      }, 300)
     },
     [],
   )
@@ -93,34 +85,6 @@ function FlipbookViewerInner({
     }
   }, [numPages, currentPage])
 
-  // Lazy page rendering - track visible pages from flipbook viewport
-  useEffect(() => {
-    if (!flipRef.current || numPages <= 10) return
-
-    const updateVisiblePages = () => {
-      const viewport = (flipRef.current as unknown as {
-        pageFlip?: () => { min: number; max: number }
-      })?.pageFlip?.()
-      if (viewport) {
-        setVisiblePages({ start: viewport.min + 1, end: viewport.max + 1 })
-      }
-    }
-
-    const api = (flipRef.current as unknown as {
-      pageFlip?: () => { turnToPage: (pageIndex: number) => void; addEventListener: (event: string, handler: () => void) => void; removeEventListener: (event: string, handler: () => void) => void }
-    })?.pageFlip?.()
-
-    if (api) {
-      api.addEventListener('page-flipped', updateVisiblePages)
-      setTimeout(updateVisiblePages, 100)
-    }
-
-    return () => {
-      if (api) {
-        api.removeEventListener('page-flipped', updateVisiblePages)
-      }
-    }
-  }, [numPages])
   const goToPage = useCallback(
     (page: number) => {
       const clamped = Math.min(Math.max(page, 1), Math.max(numPages, 1))
@@ -156,21 +120,6 @@ function FlipbookViewerInner({
   }, [])
 
   const isRtl = language === 'fa' || language === 'ar'
-
-  // Prefetch adjacent pages for smoother swiping
-  useEffect(() => {
-    if (numPages <= 15 || isLoading || !issue.pdfUrl) return
-
-    const pagesToPrefetch = [1, 2, 3]
-
-    Promise.all(
-      pagesToPrefetch.map(pageNum =>
-        fetch(`${issue.pdfUrl}`)
-          .then(res => res.blob())
-          .catch(err => console.error(`Failed to prefetch page ${pageNum}:`, err))
-      )
-    )
-  }, [numPages, issue.pdfUrl, isLoading])
 
   // Keyboard navigation: arrows/page keys move through pages, Home/End jump
   // to the first/last page. Inputs and focused controls keep their own keys.
@@ -211,21 +160,41 @@ function FlipbookViewerInner({
     [isRtl, nextPage, prevPage, goToPage, numPages],
   )
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 600
-  const isTablet = typeof window !== 'undefined' && window.innerWidth < 1024
+  // Track viewport size so the PDF render scale can adapt to mobile.
+  // Reducing the render resolution on small screens significantly lowers
+  // the number of painted pixels (and thus main-thread work) on mobile.
+  const [isMobileViewport, setIsMobileViewport] = useState(false)
+  const [isTabletViewport, setIsTabletViewport] = useState(false)
 
-  const getRenderScale = useCallback(() => {
-    if (isMobile) return 0.6
-    if (isTablet) return 0.8
-    return 1.0
-  }, [isMobile, isTablet])
+  useEffect(() => {
+    const updateViewport = () => {
+      const w = window.innerWidth
+      setIsMobileViewport(w < 600)
+      setIsTabletViewport(w < 1024)
+    }
+    updateViewport()
+    window.addEventListener('resize', updateViewport)
+    return () => window.removeEventListener('resize', updateViewport)
+  }, [])
 
-  const displayPageWidth = width * getRenderScale()
+  // Adaptive render scale: 0.6x on phones, 0.8x on tablets, 1.0 on desktop.
+  const renderScale = isMobileViewport ? 0.6 : isTabletViewport ? 0.8 : 1.0
+  const displayPageWidth = width * renderScale
 
-  const shouldRenderPage = (pageNum: number) => {
-    if (numPages <= 10) return true
-    return pageNum >= visiblePages.start && pageNum <= visiblePages.end
-  }
+  // Virtualize page rendering: derive the visible window from the current
+  // page instead of tracking react-pageflip internals. Only pages within
+  // ±2 of the current page mount a PdfPage; the rest stay as empty slides
+  // so the flip structure is preserved. Documents with few pages render
+  // everything since the cost is negligible.
+  const visibleRange = useMemo(() => {
+    if (numPages <= 10) return null
+    const start = Math.max(1, currentPage - 2)
+    const end = Math.min(numPages, currentPage + 2)
+    return { start, end }
+  }, [currentPage, numPages])
+
+  const shouldRenderPage = (pageNum: number) =>
+    !visibleRange || (pageNum >= visibleRange.start && pageNum <= visibleRange.end)
 
   return (
     <div
@@ -255,7 +224,7 @@ function FlipbookViewerInner({
       </div>
 
       <div className="flipbook-page-area relative flex-1 min-h-[55vh] sm:min-h-[480px] bg-neutral-100 overflow-hidden touch-pan-y" tabIndex={-1}>
-        {(isLoading || loadingPhase === 'metadata') && (
+        {isLoading && (
           <div
             className="absolute inset-0 z-20 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6"
             role="status"
@@ -341,16 +310,18 @@ function FlipbookViewerInner({
                 return (
                   <div
                     key={i + 1}
-                    className={`flipbook-page bg-white ${!isVisible ? 'opacity-10 blur-sm' : 'animate-in fade-in duration-200'}`}
+                    className={`flipbook-page bg-white ${isVisible ? 'animate-in fade-in duration-200' : 'bg-gray-100'}`}
                   >
-                    <PdfPage
-                      pageNumber={pageNum}
-                      width={isMobile ? width * 0.6 : width}
-                      renderTextLayer={false}
-                      renderAnnotationLayer={false}
-                      className="mb-2 shadow max-w-full"
-                    />
-                    <div className="flipbook-page-number">{pageNum}</div>
+                    {isVisible && (
+                      <PdfPage
+                        pageNumber={pageNum}
+                        width={displayPageWidth}
+                        renderTextLayer={false}
+                        renderAnnotationLayer={false}
+                        className="mb-2 shadow max-w-full"
+                      />
+                    )}
+                    {isVisible && <div className="flipbook-page-number">{pageNum}</div>}
                   </div>
                 )
               })}
