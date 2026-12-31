@@ -20,14 +20,17 @@ type BetterAuthSession = {
 }
 
 export async function proxy(request: NextRequest) {
+  const isAdminApi = request.nextUrl.pathname.startsWith('/api/admin')
   let session: BetterAuthSession | null = null
   try {
     session = (await auth.api.getSession({
       headers: request.headers,
+      query: { disableCookieCache: isAdminApi },
     })) as BetterAuthSession | null
   } catch (error) {
     // Keep public pages working if the auth service or database is down.
     console.error('Proxy session lookup failed:', error)
+    if (isAdminApi) return verificationUnavailable()
   }
 
   const isAuth = !!session
@@ -37,18 +40,24 @@ export async function proxy(request: NextRequest) {
 
   // Resolve the role from the database (better-auth session payloads
   // may not include custom user fields such as `role`).
-  let role = session?.user?.role ?? null
+  let role: string | null = null
   if (session?.user?.id) {
-    try {
-      const dbUser = await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: { role: true },
-      })
-      if (dbUser) {
-        role = dbUser.role
+    // Retry only failed reads, never a denied role or the upload itself.
+    const attempts = isAdminApi ? 2 : 1
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      try {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { role: true },
+        })
+        role = dbUser?.role ?? null
+        break
+      } catch {
+        if (isAdminApi && attempt === attempts) {
+          console.error('Admin role lookup failed after retry')
+          return verificationUnavailable()
+        }
       }
-    } catch {
-      // fall back to session-provided role
     }
   }
 
@@ -71,13 +80,13 @@ export async function proxy(request: NextRequest) {
   }
 
   // Protect API admin routes
-  if (request.nextUrl.pathname.startsWith('/api/admin')) {
-    if (!isAuth) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (isAdminApi) {
+    if (!isAuth || !role) {
+      return NextResponse.json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, { status: 401 })
     }
 
     if (role !== 'ADMIN' && role !== 'SUPERADMIN') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      return NextResponse.json({ error: 'Forbidden', code: 'FORBIDDEN' }, { status: 403 })
     }
   }
 
@@ -96,6 +105,13 @@ export async function proxy(request: NextRequest) {
   }
 
   return NextResponse.next()
+}
+
+function verificationUnavailable() {
+  return NextResponse.json(
+    { error: 'Admin verification unavailable', code: 'INTERNAL_ERROR' },
+    { status: 503, headers: { 'Cache-Control': 'no-store' } },
+  )
 }
 
 export const config = {
