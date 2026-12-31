@@ -156,14 +156,12 @@ function FlipbookViewerInner({
       if (e.altKey || e.ctrlKey || e.metaKey) return
       const target = e.target as Element | null
       if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return
-      const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight'
-      const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft'
-      if (e.key === nextKey || e.key === 'PageDown') {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault()
         nextPage()
         return
       }
-      if (e.key === prevKey || e.key === 'PageUp') {
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault()
         prevPage()
         return
@@ -183,7 +181,7 @@ function FlipbookViewerInner({
         nextPage()
       }
     },
-    [isRtl, nextPage, prevPage, goToPage, numPages],
+    [nextPage, prevPage, goToPage, numPages],
   )
   return (
     <div
