@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { proxy } from '@/proxy'
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
+import { config, proxy } from '@/proxy'
 
 const { getSession, findUnique } = vi.hoisted(() => ({ getSession: vi.fn(), findUnique: vi.fn() }))
 vi.mock('@/lib/better-auth', () => ({ auth: { api: { getSession } } }))
@@ -12,6 +13,21 @@ function upload() {
     method: 'POST', body: new FormData(),
   }))
 }
+
+it('limits session checks to protected routes and auth redirects', () => {
+  for (const url of ['/', '/fonts/alqabas-bold.ttf', '/api/pdf', '/api/auth/get-session', '/api/categories']) {
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false)
+  }
+  for (const url of ['/admin', '/admin/issues', '/api/admin/issues', '/api/admin/users/1', '/auth/login']) {
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)
+  }
+})
+
+it('does not retry an exhausted database pool', async () => {
+  findUnique.mockRejectedValue(Object.assign(new Error(), { code: 'P2037' }))
+  expect((await upload()).status).toBe(503)
+  expect(findUnique).toHaveBeenCalledTimes(1)
+})
 
 beforeEach(() => {
   getSession.mockResolvedValue({ user: { id: '1', role: 'ADMIN', email: 'admin@example.org' } })

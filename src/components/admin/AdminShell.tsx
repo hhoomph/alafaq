@@ -128,7 +128,7 @@ export default function AdminShell({ children, user, loading, onLogout }: AdminS
         aria-label={t('nav.adminPanel')}
       >
         <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 shrink-0">
-          <Link href="/admin" className="text-xl font-bold text-primary" onClick={() => setSidebarOpen(false)}>
+          <Link href="/admin" prefetch={false} className="text-xl font-bold text-primary" onClick={() => setSidebarOpen(false)}>
             {t('nav.adminPanel')}
           </Link>
           <button
@@ -150,6 +150,7 @@ export default function AdminShell({ children, user, loading, onLogout }: AdminS
             return (
               <Link
                 key={item.href}
+                prefetch={false}
                 href={item.href}
                 className={`
                   flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium

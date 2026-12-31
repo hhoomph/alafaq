@@ -201,6 +201,7 @@ export default function AdminDashboardClient() {
                 {data.recentArticles.map((article) => (
                   <Link
                     key={article.id}
+                    prefetch={false}
                     href={`/admin/articles/${article.id}/edit`}
                     className="flex items-start justify-between gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
                   >
@@ -250,6 +251,7 @@ export default function AdminDashboardClient() {
                 {data.mostReadArticles.map((article, index) => (
                   <Link
                     key={article.id}
+                    prefetch={false}
                     href={`/admin/articles/${article.id}/edit`}
                     className="flex items-start justify-between gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
                   >

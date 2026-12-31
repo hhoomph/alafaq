@@ -28,7 +28,6 @@ export async function proxy(request: NextRequest) {
       query: { disableCookieCache: isAdminApi },
     })) as BetterAuthSession | null
   } catch (error) {
-    // Keep public pages working if the auth service or database is down.
     console.error('Proxy session lookup failed:', error)
     if (isAdminApi) return verificationUnavailable()
   }
@@ -52,7 +51,11 @@ export async function proxy(request: NextRequest) {
         })
         role = dbUser?.role ?? null
         break
-      } catch {
+      } catch (error) {
+        // Immediate retries amplify connection exhaustion across instances.
+        if (isAdminApi && error instanceof Error && 'code' in error && error.code === 'P2037') {
+          return verificationUnavailable()
+        }
         if (isAdminApi && attempt === attempts) {
           console.error('Admin role lookup failed after retry')
           return verificationUnavailable()
@@ -115,15 +118,5 @@ function verificationUnavailable() {
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public folder
-     * - api/auth (Better Auth routes)
-     */
-    '/((?!_next/static|_next/image|favicon.ico|public|api/auth).*)',
-  ],
+  matcher: ['/admin/:path*', '/api/admin/:path*', '/auth/:path*', '/login/:path*', '/register/:path*'],
 }

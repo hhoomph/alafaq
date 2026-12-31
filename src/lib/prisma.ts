@@ -13,24 +13,18 @@ function resolveConnectionString(): string {
   return connectionString
 }
 
-// Serverless-friendly pool: cap concurrent connections and fail fast
-// instead of hanging when the database is saturated.
-const adapter = new PrismaPg({
-  connectionString: resolveConnectionString(),
-  max: 5,
-  idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 5_000,
+// Each Vercel instance has its own pool. Queue concurrent reads locally rather
+// than opening a separate database connection for every homepage query.
+const globalForPrisma = globalThis as typeof globalThis & { prisma?: PrismaClient }
+
+export const prisma = globalForPrisma.prisma ??= new PrismaClient({
+  adapter: new PrismaPg({
+    connectionString: resolveConnectionString(),
+    max: process.env.VERCEL === '1' ? 1 : 5,
+    idleTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 10_000,
+  }),
+  log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
 })
-
-const globalForPrisma = global as unknown as { prisma: PrismaClient }
-
-export const prisma =
-  globalForPrisma.prisma ||
-  new PrismaClient({
-    adapter,
-    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
-  })
-
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
 
 export default prisma
