@@ -11,6 +11,6 @@ export default defineConfig({
     seed: 'node --import tsx prisma/seed.mts',
   },
   datasource: {
-    url: env('DATABASE_URL'),
+    url: process.env.ALAFAQ_DATABASE_URL?.trim() || env('DATABASE_URL'),
   },
 })

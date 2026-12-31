@@ -94,6 +94,9 @@ AGENT.md
 /coverage/*
 /docs/*
 !/docs/backblaze-b2.md
+
+# Local PostgreSQL snapshots include private application data.
+/prisma/alafaq-full-*.sql
 /scripts/*
 .aider.conf.yml
 .mcp.json

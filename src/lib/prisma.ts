@@ -4,10 +4,10 @@ import { PrismaClient } from '../generated/prisma/client'
 // Prisma 7: the driver adapter owns the connection (no URL in the schema).
 // The pool is managed by `pg`; pool sizing can be tuned via PrismaPg options.
 function resolveConnectionString(): string {
-  const connectionString = process.env.DATABASE_URL
+  const connectionString = process.env.ALAFAQ_DATABASE_URL?.trim() || process.env.DATABASE_URL
   if (!connectionString) {
     throw new Error(
-      'DATABASE_URL is not set. Add it to your .env file (see .env.example).'
+      'Set ALAFAQ_DATABASE_URL or DATABASE_URL in the server environment.'
     )
   }
   return connectionString
