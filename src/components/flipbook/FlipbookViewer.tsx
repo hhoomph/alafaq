@@ -1,126 +1,154 @@
 'use client'
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import HTMLFlipBook from 'react-pageflip'
-import { Document, Page as PdfPage } from 'react-pdf'
+import { Document, Page as PdfPage, type DocumentProps } from 'react-pdf'
 import IssueSelector from './IssueSelector'
 import FlipbookControls from './FlipbookControls'
+import FlipbookSkeleton from './FlipbookSkeleton'
 import { useFlipbook } from '@/hooks/use-flipbook'
 import { configurePdfWorker } from '@/lib/pdf-worker'
 import { useLanguage } from '@/lib/i18n/language-context'
 import type { FlipbookIssue } from '@/types/flipbook'
-
 interface FlipbookViewerProps {
   issueId?: string
-  width?: number
-  height?: number
+  initialIssues?: FlipbookIssue[]
   initialIssue?: FlipbookIssue | null
   onIssueChange?: (issue: FlipbookIssue) => void
 }
-
 interface ViewerInnerProps {
   issue: FlipbookIssue
   issues: FlipbookIssue[]
   onSelectIssue: (issue: FlipbookIssue) => void
-  width: number
-  height: number
   fullscreenRef: React.RefObject<HTMLDivElement | null>
 }
-
+// Update canvas contents without making react-pageflip rebuild its slides mid-turn.
+const PageWindow = createContext<{
+  currentPage: number
+  width: number
+  ready: () => void
+  failed: (error: unknown) => void
+} | null>(null)
+function MagazinePage({ number }: { number: number }) {
+  const settings = useContext(PageWindow)
+  if (!settings) return null
+  const { currentPage, width, ready, failed } = settings
+  if (!width || Math.abs(number - currentPage) > 2) return null
+  return (
+    <>
+      <PdfPage
+        pageNumber={number}
+        loading={null}
+        onRenderSuccess={number === 1 ? ready : undefined}
+        onLoadError={number === 1 ? failed : undefined}
+        onRenderError={number === 1 ? failed : undefined}
+        width={width}
+        devicePixelRatio={Math.min(window.devicePixelRatio, 2)}
+        renderTextLayer={false}
+        renderAnnotationLayer={false}
+        className="[&_canvas]:object-contain"
+      />
+      <div className="flipbook-page-number">{number}</div>
+    </>
+  )
+}
 function FlipbookViewerInner({
   issue,
   issues,
   onSelectIssue,
-  width,
-  height,
   fullscreenRef,
 }: ViewerInnerProps) {
   const { t, language } = useLanguage()
   const flipRef = useRef<React.ComponentRef<typeof HTMLFlipBook> | null>(null)
-  const [numPages, setNumPages] = useState(0)
+  const areaRef = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  const [pdf, setPdf] = useState<{ count: number; ratio: number } | null>(null)
+  const numPages = pdf?.count ?? 0
+  const slides = useMemo(() => Array.from({ length: numPages }, (_, i) => (
+    <div key={i} data-page={i} className="flipbook-page shadow-md">
+      <MagazinePage number={i + 1} />
+    </div>
+  )), [numPages])
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
-  // Track the last seen issue id so we can reset the flipbook state in
-  // place when the selected issue changes (without unmounting the
-  // component). This is React's recommended "adjust state during render"
-  // pattern; it avoids the async effect timing that used to wipe the
-  // pages after the PDF had already loaded.
-  const [prevIssueId, setPrevIssueId] = useState(issue.id)
-
-  if (prevIssueId !== issue.id) {
-    setPrevIssueId(issue.id)
+  const documentKey = `${issue.id}:${issue.pdfUrl}:${reloadKey}`
+  const [previousKey, setPreviousKey] = useState(documentKey)
+  if (previousKey !== documentKey) {
+    setPreviousKey(documentKey)
     setCurrentPage(1)
-    setNumPages(0)
+    setPdf(null)
     setIsLoading(true)
   }
-
-  const onDocumentLoadSuccess = useCallback(
-    ({ numPages: nextNumPages }: { numPages: number }) => {
-      setNumPages(nextNumPages)
-      setCurrentPage(1)
-      setIsLoading(false)
-    },
-    [],
-  )
-
-  const onDocumentLoadError = useCallback(
-    (err: unknown) => {
-      console.error('Failed to load PDF:', err)
-      setIsLoading(false)
-    },
-    [],
-  )
-
-  // Reset the flipbook to the first spread whenever a new document's pages become available.
-  // Once the document's pages are rendered, make sure the flipbook is
-  // showing the first spread (the first page), even if the flip
-  // initialized on a later spread.
-  useEffect(() => {
-    if (numPages > 0 && currentPage === 1) {
-      const api = (flipRef.current as unknown as {
-        pageFlip?: () => { turnToPage: (pageIndex: number) => void }
-      })?.pageFlip?.()
-      api?.turnToPage(0)
+  const onDocumentLoadError = (err: unknown) => {
+    console.error('Failed to load PDF:', err)
+    setPdf(null)
+    setIsLoading(false)
+  }
+  const onDocumentLoadSuccess: NonNullable<DocumentProps['onLoadSuccess']> = async (doc) => {
+    try {
+      const page = await doc.getPage(1)
+      const viewport = page.getViewport({ scale: 1 })
+      if (doc.loadingTask.destroyed) return
+      setPdf({ count: doc.numPages, ratio: viewport.width / viewport.height })
+    } catch (error) {
+      if (!doc.loadingTask.destroyed) onDocumentLoadError(error)
     }
-  }, [numPages, currentPage])
-
+  }
+  useEffect(() => {
+    const area = areaRef.current
+    if (!area || !pdf) return
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      setWidth(Math.ceil(Math.min(contentRect.width, contentRect.height * pdf.ratio)))
+      flipRef.current?.pageFlip()?.update()
+    })
+    observer.observe(area)
+    // Portrait folds clone the sheet but cloneNode omits canvas pixels.
+    // Copy once when a temporary sheet appears, not on every pointer move.
+    const copies = new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement) || !node.matches('.flipbook-page')) continue
+          const original = area.querySelector(`[data-page="${node.dataset.page}"]`)
+          if (!original || original === node) continue
+          const source = original.querySelector('canvas')
+          if (source) node.querySelector('canvas')?.getContext('2d')?.drawImage(source, 0, 0)
+        }
+      }
+    })
+    copies.observe(area, { childList: true, subtree: true })
+    return () => {
+      copies.disconnect()
+      observer.disconnect()
+    }
+  }, [pdf])
   const goToPage = useCallback(
     (page: number) => {
       const clamped = Math.min(Math.max(page, 1), Math.max(numPages, 1))
-      setCurrentPage(clamped)
-      const api = (flipRef.current as unknown as {
-        pageFlip?: () => { turnToPage: (p: number) => void }
-      })?.pageFlip?.()
-      api?.turnToPage(clamped - 1)
+      const api = flipRef.current?.pageFlip()
+      if (Math.abs(clamped - currentPage) === 1) api?.flip(clamped - 1)
+      else api?.turnToPage(clamped - 1)
     },
-    [numPages],
+    [currentPage, numPages],
   )
-
   const nextPage = useCallback(() => {
     ;(flipRef.current as unknown as {
       pageFlip?: () => { flipNext: () => void }
     })?.pageFlip?.()?.flipNext()
   }, [])
-
   const prevPage = useCallback(() => {
     ;(flipRef.current as unknown as {
       pageFlip?: () => { flipPrev: () => void }
     })?.pageFlip?.()?.flipPrev()
   }, [])
-
   const onFlip = useCallback((e: { data: number }) => {
     setCurrentPage(e.data + 1)
   }, [])
-
   const retry = useCallback(() => {
     setIsLoading(true)
     // Remount the Document so PDF.js re-attempts the load.
     setReloadKey((key) => key + 1)
   }, [])
-
   const isRtl = language === 'fa' || language === 'ar'
-
   // Keyboard navigation: arrows/page keys move through pages, Home/End jump
   // to the first/last page. Inputs and focused controls keep their own keys.
   const handleKeyDown = useCallback(
@@ -128,10 +156,8 @@ function FlipbookViewerInner({
       if (e.altKey || e.ctrlKey || e.metaKey) return
       const target = e.target as Element | null
       if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return
-
       const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight'
       const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft'
-
       if (e.key === nextKey || e.key === 'PageDown') {
         e.preventDefault()
         nextPage()
@@ -159,48 +185,11 @@ function FlipbookViewerInner({
     },
     [isRtl, nextPage, prevPage, goToPage, numPages],
   )
-
-  // Track viewport size so the PDF render scale can adapt to mobile.
-  // Reducing the render resolution on small screens significantly lowers
-  // the number of painted pixels (and thus main-thread work) on mobile.
-  const [isMobileViewport, setIsMobileViewport] = useState(false)
-  const [isTabletViewport, setIsTabletViewport] = useState(false)
-
-  useEffect(() => {
-    const updateViewport = () => {
-      const w = window.innerWidth
-      setIsMobileViewport(w < 600)
-      setIsTabletViewport(w < 1024)
-    }
-    updateViewport()
-    window.addEventListener('resize', updateViewport)
-    return () => window.removeEventListener('resize', updateViewport)
-  }, [])
-
-  // Adaptive render scale: 0.6x on phones, 0.8x on tablets, 1.0 on desktop.
-  const renderScale = isMobileViewport ? 0.6 : isTabletViewport ? 0.8 : 1.0
-  const displayPageWidth = width * renderScale
-
-  // Virtualize page rendering: derive the visible window from the current
-  // page instead of tracking react-pageflip internals. Only pages within
-  // ±2 of the current page mount a PdfPage; the rest stay as empty slides
-  // so the flip structure is preserved. Documents with few pages render
-  // everything since the cost is negligible.
-  const visibleRange = useMemo(() => {
-    if (numPages <= 10) return null
-    const start = Math.max(1, currentPage - 2)
-    const end = Math.min(numPages, currentPage + 2)
-    return { start, end }
-  }, [currentPage, numPages])
-
-  const shouldRenderPage = (pageNum: number) =>
-    !visibleRange || (pageNum >= visibleRange.start && pageNum <= visibleRange.end)
-
   return (
     <div
       id="flipbook-viewer"
       ref={fullscreenRef}
-      className="w-full max-w-6xl mx-auto bg-white shadow-lg rounded-lg sm:rounded-xl overflow-hidden flex flex-col h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary/60"
+      className="w-full max-w-6xl mx-auto bg-white shadow-lg rounded-lg sm:rounded-xl overflow-hidden flex flex-col h-[min(90dvh,960px)] min-h-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary/60 [&.is-pseudo-fullscreen]:fixed [&.is-pseudo-fullscreen]:inset-0 [&.is-pseudo-fullscreen]:z-[9999] [&.is-pseudo-fullscreen]:h-dvh [&.is-pseudo-fullscreen]:max-w-none"
       dir={isRtl ? 'rtl' : 'ltr'}
       role="region"
       aria-label={t('flipbook.issueLabel', { title: issue.title, number: issue.issueNumber })}
@@ -213,7 +202,7 @@ function FlipbookViewerInner({
           selectedIssue={issue}
           onSelect={onSelectIssue}
         />
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs sm:text-sm">
+        <div className="hidden min-w-0 flex-wrap items-center gap-2 sm:flex sm:text-sm">
           <span className="whitespace-nowrap rounded-md bg-brand-primary/10 px-2 py-1 font-semibold text-brand-primary">
             العدد {issue.issueNumber}
           </span>
@@ -222,40 +211,9 @@ function FlipbookViewerInner({
           </span>
         </div>
       </div>
-
-      <div className="flipbook-page-area relative flex-1 min-h-[55vh] sm:min-h-[480px] bg-neutral-100 overflow-hidden touch-pan-y" tabIndex={-1}>
-        {isLoading && (
-          <div
-            className="absolute inset-0 z-20 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6"
-            role="status"
-            aria-live="polite"
-            aria-label={t('flipbook.loading')}
-          >
-            <svg
-              className="w-10 h-10 animate-spin text-brand-primary"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25" />
-              <path
-                d="M12 2a10 10 0 0110 10h-4a6 6 0 00-6-6V2"
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-            </svg>
-            <p className="mt-3 text-sm font-medium text-gray-600">{t('flipbook.loading')}</p>
-          </div>
-        )}
-        <Document
-          key={reloadKey}
-          file={issue.pdfUrl}
-          onLoadSuccess={onDocumentLoadSuccess}
-          onLoadError={onDocumentLoadError}
-          loading={null}
-          error={
+      <div ref={areaRef} className="flipbook-page-area relative isolate min-h-0 flex-1 overflow-hidden bg-slate-100 touch-pan-y" tabIndex={-1} dir="ltr">
+        {isLoading && <FlipbookSkeleton overlay label={`جاري تحميل العدد ${issue.issueNumber}…`} />}
+        {!isLoading && !pdf && (
             <div
               className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-6"
               role="alert"
@@ -270,23 +228,29 @@ function FlipbookViewerInner({
                 {t('common.retry')}
               </button>
             </div>
-          }
+        )}
+        <PageWindow.Provider value={{ currentPage, width, ready: () => setIsLoading(false), failed: onDocumentLoadError }}>
+        <div className="relative z-0 h-full" aria-busy={isLoading}>
+        <Suspense key={documentKey} fallback={null}>
+        <Document
+          file={issue.pdfUrl}
+          onLoadSuccess={onDocumentLoadSuccess}
+          onLoadError={onDocumentLoadError}
+          loading={null}
+          error={null}
         >
-          {numPages > 0 ? (
-            // StPageFlip only switches to single-page portrait mode when the
-            // container width is smaller than minWidth * 2, so a large minWidth
-            // forces one page per slide at every viewport size.
+          {pdf && (
             <HTMLFlipBook
               className="flipbook-container"
               ref={flipRef}
               size="stretch"
               startPage={0}
-              width={displayPageWidth}
-              height={height}
+              width={pdf.ratio * 1000}
+              height={1000}
               style={{}}
               minWidth={2000}
               maxWidth={2000}
-              minHeight={400}
+              minHeight={1}
               maxHeight={2000}
               drawShadow={true}
               flippingTime={600}
@@ -294,7 +258,7 @@ function FlipbookViewerInner({
               startZIndex={100}
               autoSize={false}
               maxShadowOpacity={0.3}
-              showCover={true}
+              showCover={false}
               mobileScrollSupport={true}
               clickEventForward={false}
               // react-pageflip's useMouseEvents governs BOTH mouse and touch
@@ -302,39 +266,21 @@ function FlipbookViewerInner({
               useMouseEvents={true}
               swipeDistance={15}
               showPageCorners={true}
+              // The engine's synthetic toolbar clicks ignore vertical letterboxing.
               disableFlipByClick={false}
               onFlip={onFlip}
             >
-              {Array.from({ length: numPages }, (_, i) => {
-                const pageNum = i + 1
-                const isVisible = shouldRenderPage(pageNum)
-
-                return (
-                  <div
-                    key={i + 1}
-                    className={`flipbook-page bg-white ${isVisible ? 'animate-in fade-in duration-200' : 'bg-gray-100'}`}
-                  >
-                    {isVisible && (
-                      <PdfPage
-                        pageNumber={pageNum}
-                        width={displayPageWidth}
-                        renderTextLayer={false}
-                        renderAnnotationLayer={false}
-                        className="mb-2 shadow max-w-full"
-                      />
-                    )}
-                    {isVisible && <div className="flipbook-page-number">{pageNum}</div>}
-                  </div>
-                )
-              })}
+              {slides}
             </HTMLFlipBook>
-          ) : null}
+          )}
         </Document>
+        </Suspense>
+        </div>
+        </PageWindow.Provider>
       </div>
-
       <FlipbookControls
         currentPage={currentPage}
-        totalPages={numPages}
+        totalPages={isLoading ? 0 : numPages}
         onPrev={prevPage}
         onNext={nextPage}
         onPageChange={goToPage}
@@ -343,11 +289,9 @@ function FlipbookViewerInner({
     </div>
   )
 }
-
 export default function FlipbookViewer({
   issueId,
-  width = 800,
-  height = 1000,
+  initialIssues,
   initialIssue = null,
   onIssueChange,
 }: FlipbookViewerProps) {
@@ -355,15 +299,12 @@ export default function FlipbookViewer({
   useEffect(() => {
     configurePdfWorker()
   }, [])
-
-  const { issues, issue, error, selectIssue } = useFlipbook(issueId)
+  const { issues, issue, error, selectIssue } = useFlipbook(issueId, { initialIssues, initialIssue })
   const { t } = useLanguage()
-  const currentIssue = initialIssue ?? issue
-
+  const currentIssue = initialIssues ? initialIssue : issue
   // Stable ref to the outermost viewer element so fullscreen targets the
   // whole viewer (not just the controls bar) and survives re-renders.
   const fullscreenRef = useRef<HTMLDivElement>(null)
-
   const handleSelectIssue = useCallback(
     (selected: FlipbookIssue) => {
       selectIssue(selected)
@@ -371,26 +312,19 @@ export default function FlipbookViewer({
     },
     [selectIssue, onIssueChange],
   )
-
   if (!currentIssue) {
+    if (!error) return <FlipbookSkeleton label={t('flipbook.loading')} />
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] sm:h-96 px-4 text-gray-500 text-center" dir="rtl" lang="ar">
-        {error ? (
-          <p className="text-red-500">{error}</p>
-        ) : (
-          <div className="text-sm">{t('flipbook.loading')}</div>
-        )}
+        <p className="text-red-500">{error}</p>
       </div>
     )
   }
-
   return (
     <FlipbookViewerInner
       issue={currentIssue}
-      issues={issues.length > 0 ? issues : [currentIssue]}
+      issues={initialIssues ?? (issues.length > 0 ? issues : [currentIssue])}
       onSelectIssue={handleSelectIssue}
-      width={width}
-      height={height}
       fullscreenRef={fullscreenRef}
     />
   )

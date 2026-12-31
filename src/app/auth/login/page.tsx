@@ -1,13 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Header from "@/components/alafaq/Header";
 import Footer from "@/components/alafaq/Footer";
 import { authClient } from '@/lib/better-auth/auth-client'
 
 export default function LoginPage() {
-  const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -20,16 +18,33 @@ export default function LoginPage() {
 
     try {
       const { error: signInError } = await authClient.signIn.email({
-        email,
+        email: email.trim(),
         password,
       })
       if (signInError) {
-        setError('البريد الإلكتروني أو كلمة المرور غير صحيحة')
+        switch (signInError.status) {
+          case 400:
+          case 401:
+            setError('البريد الإلكتروني أو كلمة المرور غير صحيحة')
+            break
+          case 403:
+            setError('رفض الخادم طلب الدخول. تأكد من استخدام عنوان الموقع الصحيح.')
+            break
+          case 429:
+            setError('محاولات كثيرة. يرجى الانتظار قبل المحاولة مرة أخرى.')
+            break
+          default:
+            setError('خدمة تسجيل الدخول غير متاحة حالياً. حاول مرة أخرى.')
+        }
         return
       }
-      // Session cookie is set by better-auth; open the admin panel
-      router.replace('/admin')
-      router.refresh()
+      const session = await authClient.getSession({ fetchOptions: { cache: 'no-store' } })
+      if (!session.data?.user) {
+        setError('تعذر تأكيد جلسة الدخول. تأكد من السماح بملفات تعريف الارتباط وحاول مرة أخرى.')
+        return
+      }
+      // Force a fresh request through the role-checking proxy after sign-in.
+      window.location.replace('/admin')
     } catch {
       setError('تعذر الاتصال بالخادم. حاول مرة أخرى.')
     } finally {
@@ -68,7 +83,7 @@ export default function LoginPage() {
                 className="w-full px-4 py-2 border border-gray-300 rounded-sm text-sm focus:outline-none focus:border-[#005C9D]"
               />
             </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <button
               type="submit"
               disabled={loading}

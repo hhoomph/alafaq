@@ -1,11 +1,7 @@
 import { createAuthClient } from 'better-auth/client'
 
-export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-  // Send cookies (session token) with same-origin fetch calls so the
-  // better-auth client can read the session set by sign-in.
-  credentials: 'include',
-})
+// Better Auth defaults to the current origin's /api/auth, just like the dashboard.
+export const authClient = createAuthClient()
 
 // Export the client for API calls
 export default authClient

@@ -1,6 +1,7 @@
 'use client'
 import dynamic from 'next/dynamic'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import FlipbookSkeleton from '@/components/flipbook/FlipbookSkeleton'
+import { useMemo, useState } from 'react'
 import { FlipbookIssue } from '@/types/flipbook'
 import { LanguageProvider } from '@/lib/i18n/language-context'
 // Reuses the existing FlipbookViewer (react-pageflip + react-pdf) so the weekly
@@ -8,9 +9,7 @@ import { LanguageProvider } from '@/lib/i18n/language-context'
 // because react-pdf touches browser globals (same pattern as FlipbookSection).
 const FlipbookViewer = dynamic(() => import('@/components/flipbook/FlipbookViewer'), {
   ssr: false,
-  loading: () => (
-    <div className="py-10 text-sm text-gray-500 text-center">جاري تحميل العدد...</div>
-  ),
+  loading: () => <FlipbookSkeleton />,
 })
 interface LatestIssueCardProps {
   issues: FlipbookIssue[]
@@ -23,26 +22,10 @@ export function LatestIssueCard({ issues }: LatestIssueCardProps) {
   const [selectedIndex, setSelectedIndex] = useState<number>(
     sorted.length > 0 ? sorted.length - 1 : 0,
   )
-  const [pageWidth, setPageWidth] = useState<number>(760)
-  const viewerRef = useRef<HTMLDivElement>(null)
-  // Fit the flipbook width to the viewer container and react to viewport resizes.
-  // Fit the flipbook width to the viewer container
-  useEffect(() => {
-    const el = viewerRef.current
-    if (!el) return
-    const updateWidth = () => {
-      const next = Math.min(Math.max(el.clientWidth - 24, 260), 560)
-      setPageWidth(next)
-    }
-    updateWidth()
-    window.addEventListener('resize', updateWidth)
-    return () => window.removeEventListener('resize', updateWidth)
-  }, [])
   const selected = sorted[selectedIndex]
   if (!selected) {
     return null
   }
-  const viewerHeight = Math.min(Math.max(pageWidth * 1.34, 420), 760)
   const goPrev = () => setSelectedIndex((current) => Math.max(0, current - 1))
   const goNext = () =>
     setSelectedIndex((current) => Math.min(sorted.length - 1, current + 1))
@@ -99,13 +82,12 @@ export function LatestIssueCard({ issues }: LatestIssueCardProps) {
           </button>
         ))}
       </div>
-      <div ref={viewerRef} className="bg-white rounded-lg border border-brand-border overflow-y-auto max-h-[85vh]" style={{ minHeight: viewerHeight, height: viewerHeight }}>
+      <div className="rounded-lg border border-brand-border bg-white">
         {/* The public magazine is Arabic-only; pin the flipbook subtree. */}
         <LanguageProvider pinned="ar">
           <FlipbookViewer
-            issueId={selected.id}
-            width={pageWidth}
-            height={viewerHeight}
+            initialIssues={issues}
+            initialIssue={selected}
             onIssueChange={(iss) => setSelectedIndex(sorted.findIndex((i) => i.id === iss.id))}
           />
         </LanguageProvider>

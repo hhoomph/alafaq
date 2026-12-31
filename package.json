@@ -34,7 +34,7 @@
     "db:studio": "prisma studio",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev --name init",
-    "prisma:seed": "npx tsx prisma/seed.mts",
+    "prisma:seed": "prisma db seed",
     "prisma:studio": "prisma studio",
     "postinstall": "prisma generate"
   },
@@ -90,8 +90,12 @@
     "jsdom": "^31.3.0",
     "prisma": "^7",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.18",
     "typescript": "^5.9.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }

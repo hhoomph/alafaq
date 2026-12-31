@@ -1,16 +1,13 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import FlipbookSkeleton from "./FlipbookSkeleton"
 import type { FlipbookIssue } from "@/types/flipbook"
 import { LanguageProvider } from "@/lib/i18n/language-context"
 
 const FlipbookViewer = dynamic(() => import("./FlipbookViewer"), {
   ssr: false,
-  loading: () => (
-    <div className="flex flex-col items-center justify-center h-96 text-gray-500">
-      ...
-    </div>
-  ),
+  loading: () => <FlipbookSkeleton />,
 })
 
 interface FlipbookSectionProps {

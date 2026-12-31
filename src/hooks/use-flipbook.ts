@@ -46,7 +46,6 @@ export function useFlipbook(
   const [error, setError] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const issuesLoadedRef = useRef(Boolean(initialIssues))
-  const initialIssueRef = useRef(initialIssue)
   const selectedIssueRef = useRef<FlipbookIssue | null>(initialIssue)
   const requestedIssueRef = useRef<string | null>(initialIssue?.id ?? null)
 
@@ -78,7 +77,8 @@ export function useFlipbook(
 
   // Load the target issue only when it is not already available locally.
   useEffect(() => {
-    const targetId = issueId ?? initialIssueRef.current?.id ?? issues[0]?.id
+    // A late list response must not overwrite a choice made in the selector.
+    const targetId = issueId ?? selectedIssueRef.current?.id ?? issues[0]?.id
     if (!targetId) return
     if (selectedIssueRef.current?.id === targetId) return
     if (requestedIssueRef.current === targetId) return

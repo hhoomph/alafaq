@@ -1,49 +1,24 @@
-interface FlipbookSkeletonProps {
+export default function FlipbookSkeleton({ label = 'جاري تحميل العدد...', overlay = false }: {
   label?: string
-}
-
-export default function FlipbookSkeleton({ label = 'جاري تحميل العدد...' }: FlipbookSkeletonProps) {
+  overlay?: boolean
+}) {
   return (
     <div
-      className="overflow-hidden rounded-2xl border border-brand-border/70 bg-white shadow-[0_20px_60px_-28px_rgba(0,92,156,0.45)]"
-      dir="rtl"
       role="status"
-      aria-live="polite"
-      aria-label={label}
+      dir="rtl"
+      className={`flex flex-col items-center justify-center gap-4 overflow-hidden bg-linear-to-b from-slate-50 to-slate-200 text-brand-primary ${
+        overlay ? 'absolute inset-0 z-20' : 'mx-auto h-[min(90dvh,960px)] min-h-80 w-full max-w-6xl rounded-xl'
+      }`}
     >
-      <div className="relative border-b border-brand-border/60 px-4 py-4 sm:px-6 sm:py-5">
-        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[#00A3DA] via-brand-primary to-[#013459]" />
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5">
-            <div className="h-5 w-40 animate-pulse rounded-full bg-brand-bg-light" />
-            <div className="h-7 w-48 animate-pulse rounded-lg bg-brand-bg-light" />
-            <div className="h-4 w-44 animate-pulse rounded bg-brand-bg-light/80" />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <div className="h-11 w-44 animate-pulse rounded-xl bg-brand-bg-light" />
-            <div className="h-11 w-28 animate-pulse rounded-xl bg-brand-bg-light" />
-          </div>
-        </div>
+      <div aria-hidden="true" className="relative h-24 max-h-[45%] w-18 -rotate-3 rounded-sm border border-slate-200 bg-white shadow-lg ring-4 ring-white/60">
+        <div className="absolute inset-x-2 top-[12%] h-[12%] rounded-xs bg-brand-primary" />
+        <div className="absolute inset-x-2 top-[31%] h-[32%] bg-sky-100" />
+        <div className="absolute inset-x-2 bottom-[14%] h-[14%] border-y-4 border-slate-200" />
+        <div className="absolute end-0 top-0 size-5 bg-linear-to-tr from-white from-50% to-sky-300 to-50% shadow-sm" />
       </div>
-
-      <div className="bg-gradient-to-br from-[#071624] via-[#0b2237] to-[#081a2b] px-3 py-5 sm:px-6 sm:py-7">
-        <div className="mx-auto flex w-full items-center justify-center">
-          <div className="aspect-[1/1.414] w-full max-w-[360px] animate-pulse rounded-xl bg-white/95 p-8 shadow-2xl">
-            <div className="flex h-full flex-col items-center justify-center gap-4">
-              <div className="h-11 w-11 rounded-full border-2 border-brand-primary/25 border-t-brand-primary animate-spin" />
-              <span className="text-sm font-semibold text-gray-400">{label}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-[#081a2b] px-4 py-3 sm:px-6">
-        <div className="flex gap-2">
-          <div className="h-11 w-11 animate-pulse rounded-xl bg-white/10" />
-          <div className="h-11 w-11 animate-pulse rounded-xl bg-white/10" />
-        </div>
-        <div className="h-11 w-32 animate-pulse rounded-xl bg-white/10" />
-        <div className="h-11 w-11 animate-pulse rounded-xl bg-white/10" />
+      <span className="text-sm font-semibold">{label}</span>
+      <div aria-hidden="true" className="h-1 w-32 rounded-full bg-sky-200">
+        <div className="h-full rounded-full bg-brand-primary motion-safe:animate-pulse" />
       </div>
     </div>
   )

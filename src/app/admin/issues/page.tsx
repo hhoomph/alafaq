@@ -37,6 +37,7 @@ function todayYMD(): string {
 
 export default function AdminIssuesPage() {
   const { t } = useLanguage()
+  const [pdfUrl, setPdfUrl] = useState('')
   const [issues, setIssues] = useState<Issue[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -84,6 +85,7 @@ export default function AdminIssuesPage() {
     const today = todayYMD()
     setForm({ issueNumber: String(nextNumber), date: today, isPremium: false })
     setFile(null)
+    setPdfUrl('')
     setEditingId(null)
     if (formRef.current) {
       const input = formRef.current.querySelector('input[type="file"]') as HTMLInputElement | null
@@ -105,15 +107,15 @@ export default function AdminIssuesPage() {
     setError('')
     setSuccess('')
 
-    if (!file) {
+    if (!file && !pdfUrl.trim()) {
       setError(t('issues.pdfRequiredHint'))
       return
     }
-    if (file.type !== 'application/pdf') {
+    if (file && file.type !== 'application/pdf') {
       setError(t('errors.INVALID_FILE_TYPE'))
       return
     }
-    if (file.size <= 0 || file.size > MAX_FILE_BYTES) {
+    if (file && (file.size <= 0 || file.size > MAX_FILE_BYTES)) {
       setError(t('errors.INVALID_FILE_SIZE'))
       return
     }
@@ -124,7 +126,8 @@ export default function AdminIssuesPage() {
       formData.append('issueNumber', form.issueNumber)
       formData.append('date', form.date)
       formData.append('isPremium', String(form.isPremium))
-      formData.append('file', file)
+      if (file) formData.append('file', file)
+      else formData.append('pdfUrl', pdfUrl.trim())
 
       const response = await fetch('/api/admin/issues', {
         method: 'POST',
@@ -245,12 +248,26 @@ export default function AdminIssuesPage() {
                   <input
                     id="issue-pdf"
                     type="file"
-                    required
+                    required={!pdfUrl.trim()}
+                    disabled={!!pdfUrl.trim()}
                     accept="application/pdf"
                     onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                     className="block w-full text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-gray-200"
                   />
-                  <p className="mt-1 text-xs text-gray-500">{t('issues.pdfRequiredHint')}</p>
+                  <label htmlFor="issue-pdf-url" className="mt-3 mb-1 block text-sm font-medium text-gray-700">
+                    أو رابط ملف PDF على Backblaze B2
+                  </label>
+                  <input
+                    id="issue-pdf-url"
+                    type="url"
+                    dir="ltr"
+                    pattern="https://s3\.[a-z0-9\-]+\.backblazeb2\.com/.+"
+                    placeholder="https://s3.us-west-004.backblazeb2.com/bucket/pdf/issue.pdf"
+                    value={pdfUrl}
+                    disabled={!!file}
+                    onChange={(e) => setPdfUrl(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100"
+                  />
                 </div>
               )}
               <div className="flex flex-col-reverse sm:flex-row gap-2">

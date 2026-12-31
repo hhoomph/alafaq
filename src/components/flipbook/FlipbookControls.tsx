@@ -120,7 +120,7 @@ export default function FlipbookControls({
 
   return (
     <div
-      className="flipbook-controls relative z-20 flex shrink-0 flex-wrap items-center gap-2 border-t border-white/10 bg-[#081a2b] px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5"
+      className="relative z-20 flex shrink-0 flex-wrap items-center gap-2 border-t border-white/10 bg-[#081a2b] p-2 sm:gap-3 sm:px-5 sm:py-3"
       dir={isRtl ? 'rtl' : 'ltr'}
       role="toolbar"
       aria-label={t('flipbook.controls')}
@@ -135,7 +135,7 @@ export default function FlipbookControls({
           className={`${buttonBase} bg-gradient-to-l from-[#005C9C] to-[#0176c3] px-3 text-white shadow-[0_8px_20px_-10px_rgba(0,163,218,0.9)] hover:brightness-110 active:scale-[0.98] sm:px-4`}
         >
           <PrevIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className={isRtl ? 'inline' : 'hidden whitespace-nowrap sm:inline'}>{t('flipbook.previous')}</span>
+          <span className="hidden whitespace-nowrap sm:inline">{t('flipbook.previous')}</span>
         </button>
         <button
           type="button"
@@ -145,12 +145,12 @@ export default function FlipbookControls({
           title={t('flipbook.next')}
           className={`${buttonBase} bg-gradient-to-l from-[#005C9C] to-[#0176c3] px-3 text-white shadow-[0_8px_20px_-10px_rgba(0,163,218,0.9)] hover:brightness-110 active:scale-[0.98] sm:px-4`}
         >
-          <span className={isRtl ? 'inline' : 'hidden whitespace-nowrap sm:inline'}>{t('flipbook.next')}</span>
+          <span className="hidden whitespace-nowrap sm:inline">{t('flipbook.next')}</span>
           <NextIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="order-3 flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto sm:flex-1 sm:gap-3">
+      <div className="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto sm:flex-1 sm:gap-3">
         <label htmlFor={sliderId} className="sr-only">
           {t('flipbook.pageSlider')}
         </label>
@@ -166,7 +166,7 @@ export default function FlipbookControls({
           aria-label={t('flipbook.pageSlider')}
           aria-valuetext={`${t('flipbook.page')} ${safePage} ${t('flipbook.of')} ${totalPages}`}
           onChange={(event) => onPageChange(Number(event.target.value))}
-          className="flipbook-slider hidden min-w-0 flex-1 sm:block"
+          className="h-11 min-w-0 flex-1 accent-[#4FCFFF]"
           style={{ '--flipbook-progress': `${progress}%` } as React.CSSProperties}
         />
 
