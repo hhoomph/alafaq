@@ -297,7 +297,9 @@ function FlipbookViewerInner({
               showCover={true}
               mobileScrollSupport={true}
               clickEventForward={false}
-              useMouseEvents={false}
+              // react-pageflip's useMouseEvents governs BOTH mouse and touch
+              // interaction; leaving it false would kill swipe/tap flipping.
+              useMouseEvents={true}
               swipeDistance={15}
               showPageCorners={true}
               disableFlipByClick={false}
