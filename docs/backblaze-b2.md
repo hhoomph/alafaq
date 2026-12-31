@@ -52,8 +52,11 @@ return 200 or 206 with the site's `Access-Control-Allow-Origin` header.
 
 ## Large files
 
-Private mode uploads files up to 50 MiB directly from the admin browser using a
-five-minute signed PUT. Only metadata passes through Vercel. If registration fails,
+Private issue PDFs up to 4 MiB go through the authenticated issues endpoint, which
+writes to B2 server-side. Larger PDFs (up to 50 MiB) and private media uploads
+use a five-minute signed browser PUT. A working GET rule alone is insufficient:
+allow `s3_put` with `content-type` for the admin origin in the rule above.
+If registration fails,
 the uploaded object may remain unreferenced. Check the bucket before retrying.
 Local and public modes keep the original multipart upload flow.
 

@@ -303,6 +303,7 @@ export const ar = {
     deleted: 'تم حذف العدد',
     failedLoad: 'فشل تحميل الأعداد',
     failedCreate: 'فشل إنشاء العدد',
+    failedUpload: 'فشل رفع ملف PDF. تحقق من الاتصال وإعدادات CORS للرفع إلى التخزين.',
     failedUpdate: 'فشل تحديث العدد',
     failedDelete: 'فشل حذف العدد',
   },

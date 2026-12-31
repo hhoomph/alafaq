@@ -303,6 +303,7 @@ export const en = {
     deleted: 'Issue deleted',
     failedLoad: 'Failed to load issues',
     failedCreate: 'Failed to create issue',
+    failedUpload: 'PDF upload failed. Check your connection and the storage bucket’s CORS settings.',
     failedUpdate: 'Failed to update issue',
     failedDelete: 'Failed to delete issue',
   },

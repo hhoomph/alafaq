@@ -4,6 +4,7 @@ import { z } from 'zod'
 import path from 'node:path'
 import { uploadFile, STORAGE_TYPE, privateStorage, verifyUpload } from '@/lib/storage'
 import { prismaErrorResponse, zodErrorResponse } from '@/lib/admin-api'
+import { MAX_INLINE_PDF_BYTES } from '@/lib/admin-upload'
 
 const MAX_PDF_BYTES = 50 * 1024 * 1024
 const dateSchema = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
@@ -93,8 +94,8 @@ export async function POST(request: NextRequest) {
     }
     const issueNumber = await resolveIssueNumber(parsedIssueNumber)
 
-    let pdfUrl = String(formData.get('pdfUrl') ?? '').trim()
-    if (privateStorage) {
+    let pdfUrl = privateStorage ? '' : String(formData.get('pdfUrl') ?? '').trim()
+    if (privateStorage && !file) {
       const name = formData.get('uploadedName')
       if (!name) return NextResponse.json({ error: 'Direct PDF upload required' }, { status: 400 })
       pdfUrl = (await verifyUpload('pdf', name)).url
@@ -106,16 +107,19 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         )
       }
-      if (file.size <= 0 || file.size > MAX_PDF_BYTES) {
+      const maxBytes = privateStorage ? MAX_INLINE_PDF_BYTES : MAX_PDF_BYTES
+      if (file.size <= 0 || file.size > maxBytes) {
         return NextResponse.json(
-          { error: 'PDF file is empty or larger than 50MB', code: 'INVALID_FILE_SIZE' },
+          { error: 'Invalid PDF upload size', code: 'INVALID_FILE_SIZE' },
           { status: 400 }
         )
       }
 
       const originalName = path.basename(file.name).replace(/[^a-zA-Z0-9.-]/g, '_') || `issue-${issueNumber}.pdf`
       const withPrefix = `issue-${issueNumber}-${originalName}`
-      const filename = withPrefix.toLowerCase().endsWith('.pdf') ? withPrefix : `${withPrefix}.pdf`
+      const filename = privateStorage
+        ? `b2-${crypto.randomUUID()}.pdf`
+        : withPrefix.toLowerCase().endsWith('.pdf') ? withPrefix : `${withPrefix}.pdf`
       const uploaded = await uploadFile(
         Buffer.from(await file.arrayBuffer()),
         `pdf/${filename}`,

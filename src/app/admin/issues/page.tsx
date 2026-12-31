@@ -125,7 +125,12 @@ export default function AdminIssuesPage() {
       formData.append('issueNumber', form.issueNumber)
       formData.append('date', form.date)
       formData.append('isPremium', String(form.isPremium))
-      await attachUpload(formData, 'pdf', file)
+      try {
+        await attachUpload(formData, 'pdf', file)
+      } catch {
+        setError(t('issues.failedUpload'))
+        return
+      }
 
       const response = await fetch('/api/admin/issues', {
         method: 'POST',
