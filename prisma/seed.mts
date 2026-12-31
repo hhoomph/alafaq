@@ -152,14 +152,14 @@ async function main() {
   console.log('✅ Created sample authors')
   const issues = [
     {
-      issueNumber: 18642,
+      issueNumber: 177,
       date: '2026-12-23',
       pdfUrl: '/api/pdf?file=AlAfaQ.No.177.pdf',
       coverImage: '',
       isPremium: false,
     },
     {
-      issueNumber: 18641,
+      issueNumber: 176,
       date: '2026-12-22',
       pdfUrl: '/api/pdf?file=AlAfaQ.No.176.pdf',
       coverImage: '',
