@@ -93,6 +93,7 @@ AGENT.md
 /.agent/*
 /coverage/*
 /docs/*
+!/docs/backblaze-b2.md
 /scripts/*
 .aider.conf.yml
 .mcp.json

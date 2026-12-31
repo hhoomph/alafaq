@@ -4,6 +4,7 @@ import { S3Client } from '@aws-sdk/client-s3'
 beforeEach(() => {
   vi.resetModules()
   vi.stubEnv('STORAGE_TYPE', 's3')
+  vi.stubEnv('S3_BUCKET_VISIBILITY', 'public')
   vi.stubEnv('S3_REGION', 'us-west-004')
   vi.stubEnv('S3_ENDPOINT', 'https://s3.us-west-004.backblazeb2.com/')
   vi.stubEnv('S3_BUCKET_NAME', 'test-bucket')
@@ -41,4 +42,21 @@ it('rejects a mismatched B2 region', async () => {
   vi.stubEnv('S3_REGION', 'eu-central-003')
   const { getFileUrl } = await import('@/lib/storage')
   expect(() => getFileUrl('pdf/test.pdf')).toThrow('S3_ENDPOINT')
+})
+
+it('signs private transfers locally and stores only stable application links', async () => {
+  vi.stubEnv('S3_BUCKET_VISIBILITY', 'private')
+  vi.stubEnv('S3_SIGNED_URL_EXPIRES', '900')
+  const { prepareUpload, signedDownload, getFileUrl, uploadSpec } = await import('@/lib/storage')
+  const spec = { folder: 'pdf', type: 'application/pdf', size: 6000000 } as const
+  expect(uploadSpec.safeParse({ ...spec, size: 52428801 }).success).toBe(false)
+  expect(uploadSpec.safeParse({ ...spec, type: 'image/jpeg' }).success).toBe(false)
+  const { name, url } = await prepareUpload(spec)
+  const put = new URL(url)
+  expect(put.pathname).toBe(`/test-bucket/pdf/${name}`)
+  expect(put.searchParams.get('X-Amz-Expires')).toBe('300')
+  expect(put.searchParams.get('X-Amz-SignedHeaders')).toContain('content-type')
+  expect(getFileUrl(`pdf/${name}`)).toBe(`/api/pdf?file=${name}`)
+  const get = new URL(await signedDownload(`pdf/${name}`, 'GET'))
+  expect(get.searchParams.get('X-Amz-Expires')).toBe('900')
 })

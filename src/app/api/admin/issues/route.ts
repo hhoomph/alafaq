@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { z } from 'zod'
 import path from 'node:path'
-import { uploadFile, STORAGE_TYPE } from '@/lib/storage'
+import { uploadFile, STORAGE_TYPE, privateStorage, verifyUpload } from '@/lib/storage'
 import { prismaErrorResponse, zodErrorResponse } from '@/lib/admin-api'
 
 const MAX_PDF_BYTES = 50 * 1024 * 1024
@@ -94,6 +94,11 @@ export async function POST(request: NextRequest) {
     const issueNumber = await resolveIssueNumber(parsedIssueNumber)
 
     let pdfUrl = String(formData.get('pdfUrl') ?? '').trim()
+    if (privateStorage) {
+      const name = formData.get('uploadedName')
+      if (!name) return NextResponse.json({ error: 'Direct PDF upload required' }, { status: 400 })
+      pdfUrl = (await verifyUpload('pdf', name)).url
+    }
     if (pdfUrl === '' && file) {
       if (!(file instanceof File) || file.type !== 'application/pdf') {
         return NextResponse.json(

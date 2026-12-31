@@ -1,12 +1,14 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3'
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 const STORAGE_TYPE = (process.env.STORAGE_TYPE ?? 'local').trim().toLowerCase()
 const endpoint = process.env.S3_ENDPOINT?.trim().replace(/\/$/, '')
@@ -14,6 +16,47 @@ const S3_BUCKET = process.env.S3_BUCKET_NAME ?? ''
 const S3_REGION = process.env.S3_REGION ?? ''
 const S3_ACCESS_KEY = process.env.S3_ACCESS_KEY ?? ''
 const S3_SECRET_KEY = process.env.S3_SECRET_KEY ?? ''
+export const privateStorage = STORAGE_TYPE === 's3' &&
+  z.enum(['public', 'private']).parse(process.env.S3_BUCKET_VISIBILITY || 'public') === 'private'
+
+export const uploadSpec = z.object({
+  folder: z.enum(['pdf', 'uploads']),
+  type: z.string(),
+  size: z.number().int().positive().max(50 * 1024 * 1024),
+}).refine(({ folder, type }) => folder === 'pdf' ? type === 'application/pdf' : /^(image|video|audio)\/[a-z0-9.+-]+$/i.test(type))
+
+function privateClient() {
+  const s3 = storageClient()
+  if (!privateStorage || !s3) throw new Error('Private storage is not configured')
+  return s3
+}
+
+export async function prepareUpload(input: z.infer<typeof uploadSpec>) {
+  const ext = input.folder === 'pdf' ? 'pdf' : input.type.split('/')[1].split('+')[0]
+  const name = `b2-${crypto.randomUUID()}.${ext}`
+  const command = new PutObjectCommand({
+    Bucket: S3_BUCKET, Key: `${input.folder}/${name}`, ContentType: input.type, ContentLength: input.size,
+  })
+  const url = await getSignedUrl(privateClient(), command, {
+    expiresIn: 300, signableHeaders: new Set(['content-type', 'content-length']),
+  })
+  return { name, url }
+}
+
+export async function verifyUpload(folder: 'pdf' | 'uploads', value: FormDataEntryValue) {
+  const name = z.string().regex(/^b2-[a-f0-9-]{36}\.[a-z0-9.-]+$/i).parse(value)
+  const key = `${folder}/${name}`
+  const head = await privateClient().send(new HeadObjectCommand({ Bucket: S3_BUCKET, Key: key }))
+  const { type, size } = uploadSpec.parse({ folder, type: head.ContentType, size: head.ContentLength })
+  return { name, type, size, url: getFileUrl(key) }
+}
+
+export function signedDownload(key: string, method: string) {
+  const input = { Bucket: S3_BUCKET, Key: key }
+  const command = method === 'HEAD' ? new HeadObjectCommand(input) : new GetObjectCommand(input)
+  const expiresIn = z.coerce.number().int().min(60).max(3600).parse(process.env.S3_SIGNED_URL_EXPIRES || 900)
+  return getSignedUrl(privateClient(), command, { expiresIn })
+}
 
 let client: S3Client | undefined
 
@@ -47,6 +90,10 @@ function storageClient() {
 
 /** Publicly accessible URL for a stored object key. */
 export function getFileUrl(key: string): string {
+  if (privateStorage) {
+    const [folder, name] = key.split('/')
+    return `/api/${folder}?file=${encodeURIComponent(name)}`
+  }
   if (storageClient()) {
     const base = endpoint ? `${endpoint}/${S3_BUCKET}` : `https://${S3_BUCKET}.s3.${S3_REGION}.amazonaws.com`
     return `${base}/${key.split('/').map(encodeURIComponent).join('/')}`
@@ -84,6 +131,8 @@ export async function uploadFile(
 
 /** Read a stored object back as a Buffer (S3 or local disk). */
 export async function readFileStorage(key: string): Promise<Buffer> {
+  // Private objects must only be served through the authorized redirect path.
+  if (privateStorage) return readFile(path.join(process.cwd(), 'public', key))
   // Existing /api/pdf and /api/uploads links may point to files shipped with the app.
   if (STORAGE_TYPE === 's3' && endpoint) {
     try {

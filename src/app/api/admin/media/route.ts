@@ -9,6 +9,8 @@ import {
   uploadFile,
   deleteFile,
   STORAGE_TYPE,
+  privateStorage,
+  verifyUpload,
 } from '@/lib/storage'
 import { parsePagination, prismaErrorResponse, zodErrorResponse } from '@/lib/admin-api'
 
@@ -138,6 +140,19 @@ export async function POST(request: NextRequest) {
         )
       }
 
+      if (privateStorage) {
+        const name = formData.get('uploadedName')
+        if (!name) return NextResponse.json({ error: 'Direct media upload required' }, { status: 400 })
+        const uploaded = await verifyUpload('uploads', name)
+        const data = mediaSchema.parse({
+          filename: uploaded.name,
+          originalName: String(formData.get('originalName') || uploaded.name),
+          mimeType: uploaded.type, size: uploaded.size, url: uploaded.url,
+          alt: formData.get('alt'), caption: formData.get('caption'),
+          categoryId: formData.get('categoryId') || null,
+        })
+        return NextResponse.json(await createMediaRecord(uploadedById, data), { status: 201 })
+      }
       const file = formData.get('file')
       if (!(file instanceof File)) {
         return NextResponse.json(
@@ -242,5 +257,4 @@ export async function DELETE(request: NextRequest) {
     return prismaErrorResponse(error, 'delete media')
   }
 }
-
 

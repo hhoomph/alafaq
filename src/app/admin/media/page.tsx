@@ -3,6 +3,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { attachUpload } from '@/lib/admin-upload'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -180,7 +181,7 @@ export default function AdminMediaPage() {
     setUploading(true)
     try {
       const formData = new FormData()
-      formData.append('file', selectedFile)
+      await attachUpload(formData, 'uploads', selectedFile)
       formData.append('originalName', uploadForm.originalName.trim() || selectedFile.name)
       if (uploadForm.alt.trim()) formData.append('alt', uploadForm.alt.trim())
       if (uploadForm.caption.trim()) formData.append('caption', uploadForm.caption.trim())

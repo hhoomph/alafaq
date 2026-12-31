@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { readFileStorage } from '@/lib/storage'
+import { privateStorage, readFileStorage } from '@/lib/storage'
+import { deliverPrivate } from '@/lib/private-delivery'
 import path from 'node:path'
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -25,6 +26,7 @@ export async function GET(request: Request) {
     return new NextResponse('Not found', { status: 404 })
   }
   try {
+    if (privateStorage && safeFile.startsWith('b2-')) return await deliverPrivate(request, 'uploads', safeFile)
     const data = await readFileStorage(`uploads/${safeFile}`)
     const contentType =
       MIME_BY_EXT[path.extname(safeFile).toLowerCase()] ?? 'application/octet-stream'

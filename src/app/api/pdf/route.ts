@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { readFileStorage } from '@/lib/storage'
+import { privateStorage, readFileStorage } from '@/lib/storage'
+import { deliverPrivate } from '@/lib/private-delivery'
 import path from 'node:path'
 
 export async function GET(request: Request) {
@@ -11,6 +12,7 @@ export async function GET(request: Request) {
     return new NextResponse('Not found', { status: 404 })
   }
   try {
+    if (privateStorage && safeFile.startsWith('b2-')) return await deliverPrivate(request, 'pdf', safeFile)
     const data = await readFileStorage(`pdf/${safeFile}`)
 
     // Support HTTP range requests so pdf.js can progressively fetch the
